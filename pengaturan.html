@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pengaturan Kost — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <style>
+      .settings-grid.clean-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+        align-items: start;
+      }
+      .settings-form .form-grid {
+        align-items: start;
+      }
+      .settings-form .form-group {
+        align-content: start;
+      }
+      .period-divider {
+        border: none;
+        border-top: 1px solid var(--border-default);
+        margin: 18px 0;
+      }
+      .gen-hint {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-default);
+        border-radius: 9px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        margin-bottom: 14px;
+      }
+      @media screen and (max-width: 1024px) {
+        .settings-grid.clean-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <section class="settings-grid clean-grid">
+            <!-- Form Pengaturan Utama -->
+            <form class="card settings-form" id="settingsForm">
+              <div class="card-head">
+                <div>
+                  <h2>Identitas, Rekening &amp; Aturan Kost</h2>
+                  <p>
+                    Perubahan langsung dipakai di Kwitansi, Portal Penghuni, dan
+                    Halaman Publik.
+                  </p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="nama">Nama Kost</label>
+                    <input class="input" id="nama" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="namaPengelola">Nama Pengelola</label>
+                    <input class="input" id="namaPengelola" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="alamat">Alamat Kost</label>
+                  <input
+                    class="input"
+                    id="alamat"
+                    required
+                    placeholder="Contoh: Jl. Zamrud Raya No. 12, Jakarta Selatan"
+                  />
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="waPengelola">No. WhatsApp Pengelola</label>
+                    <input
+                      class="input"
+                      id="waPengelola"
+                      required
+                      placeholder="0812xxxxxxxx"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="mapsUrl">Tautan Google Maps</label>
+                    <input
+                      class="input"
+                      id="mapsUrl"
+                      placeholder="https://maps.google.com/..."
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="bank">Nama Bank Tujuan</label>
+                    <input class="input" id="bank" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="atasNama">Rekening Atas Nama</label>
+                    <input class="input" id="atasNama" required />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="norekDisplay">Nomor Rekening (Tampilan)</label>
+                    <input
+                      class="input"
+                      id="norekDisplay"
+                      required
+                      placeholder="8840-1293-44"
+                    />
+                    <span class="helper-text"
+                      >Otomatis dibersihkan tanpa strip saat tombol Salin
+                      diklik.</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label for="jatuhTempoHari"
+                      >Tanggal Jatuh Tempo (1–28)</label
+                    >
+                    <input
+                      class="input"
+                      id="jatuhTempoHari"
+                      type="number"
+                      min="1"
+                      max="28"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="dendaTerlambat">Denda Keterlambatan (Rp)</label>
+                    <input
+                      class="input"
+                      id="dendaTerlambat"
+                      type="number"
+                      min="0"
+                      required
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="jamMalam">Info Jam Malam</label>
+                    <input class="input" id="jamMalam" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="aturan"
+                    >Peraturan Kost (satu poin per baris)</label
+                  >
+                  <textarea class="textarea" id="aturan" rows="4"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full">
+                  Simpan Pengaturan Kost
+                </button>
+              </div>
+            </form>
+
+            <!-- Panel Kanan: Periode Aktif & Generator Tagihan -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Periode Aktif &amp; Tagihan Bulanan</h2>
+                  <p>
+                    Terbitkan tagihan otomatis untuk seluruh penghuni berstatus
+                    aktif.
+                  </p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label for="activePeriodSel"
+                    >Periode Aktif Sistem Saat Ini</label
+                  >
+                  <div class="toolbar">
+                    <select
+                      class="select"
+                      id="activePeriodSel"
+                      style="flex: 1"
+                    ></select>
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm"
+                      id="setPeriodBtn"
+                    >
+                      Terapkan
+                    </button>
+                  </div>
+                </div>
+
+                <hr class="period-divider" />
+
+                <form id="genBillsForm">
+                  <div class="form-group">
+                    <label for="targetMonth"
+                      >Terbitkan Tagihan untuk Bulan</label
+                    >
+                    <input
+                      class="input"
+                      type="month"
+                      id="targetMonth"
+                      required
+                    />
+                  </div>
+                  <div class="gen-hint" id="genHint">
+                    Memuat jumlah penghuni aktif...
+                  </div>
+                  <label
+                    class="check-label"
+                    style="margin-bottom: 14px; font-size: 13px"
+                  >
+                    <input type="checkbox" id="switchActive" checked />
+                    Sekalian jadikan periode aktif sistem
+                  </label>
+                  <button type="submit" class="btn btn-soft w-full" id="genBtn">
+                    Terbitkan Tagihan Otomatis
+                  </button>
+                </form>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script>
+      requireAuth("pengelola");
+      renderShell("settings", "Pengaturan Kost");
+
+      const FIELDS = [
+        "nama",
+        "namaPengelola",
+        "alamat",
+        "waPengelola",
+        "mapsUrl",
+        "bank",
+        "atasNama",
+        "norekDisplay",
+        "jatuhTempoHari",
+        "dendaTerlambat",
+        "jamMalam",
+        "aturan",
+      ];
+
+      function nextMonth(ym) {
+        const parts = String(ym || "2026-12").split("-");
+        let y = Number(parts[0]) || 2026;
+        let m = Number(parts[1]) || 12;
+        m += 1;
+        if (m > 12) {
+          m = 1;
+          y += 1;
+        }
+        return `${y}-${String(m).padStart(2, "0")}`;
+      }
+
+      function loadForm() {
+        const db = getDB();
+        const s = getSettings(db);
+        FIELDS.forEach((key) => {
+          document.getElementById(key).value = s[key] ?? "";
+        });
+
+        const periods = getPeriodList(db);
+        const cur = activePeriod(db);
+        const sel = document.getElementById("activePeriodSel");
+        sel.innerHTML = periods
+          .map(
+            (p) =>
+              `<option value="${escapeHtml(p)}" ${p === cur ? "selected" : ""}>${formatBulan(p)}</option>`,
+          )
+          .join("");
+
+        document.getElementById("targetMonth").value = nextMonth(cur);
+
+        const aktifCount = db.residents.filter(
+          (r) => r.status === "aktif",
+        ).length;
+        document.getElementById("genHint").innerHTML =
+          `Saat ini ada <strong>${aktifCount} penghuni aktif</strong>. Tagihan otomatis dibuat sesuai harga kamar masing-masing (tidak menduplikasi yang sudah ada).`;
+      }
+
+      document
+        .getElementById("settingsForm")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const db = getDB();
+          const norekDisplay = document
+            .getElementById("norekDisplay")
+            .value.trim();
+          const mapsUrl = document.getElementById("mapsUrl").value.trim();
+
+          if (mapsUrl && !/^https?:\/\//i.test(mapsUrl)) {
+            return showToast(
+              "Tautan Google Maps harus diawali https:// atau http://",
+              "error",
+            );
+          }
+
+          db.settings = {
+            nama: document.getElementById("nama").value.trim(),
+            namaPengelola: document
+              .getElementById("namaPengelola")
+              .value.trim(),
+            alamat: document.getElementById("alamat").value.trim(),
+            waPengelola: document.getElementById("waPengelola").value.trim(),
+            mapsUrl,
+            bank: document.getElementById("bank").value.trim(),
+            atasNama: document.getElementById("atasNama").value.trim(),
+            norekDisplay,
+            norek: norekDisplay.replace(/\D/g, ""),
+            jatuhTempoHari: Math.min(
+              28,
+              Math.max(
+                1,
+                Number(document.getElementById("jatuhTempoHari").value) || 10,
+              ),
+            ),
+            dendaTerlambat: Math.max(
+              0,
+              Number(document.getElementById("dendaTerlambat").value) || 0,
+            ),
+            jamMalam: document.getElementById("jamMalam").value.trim(),
+            aturan: document.getElementById("aturan").value.trim(),
+          };
+
+          if (saveDB(db)) {
+            const curSession = getSession();
+            if (curSession && curSession.role === "pengelola") {
+              curSession.nama = db.settings.namaPengelola || curSession.nama;
+              curSession.inisial = getInitials(curSession.nama);
+              localStorage.setItem(KZ_SESSION_KEY, JSON.stringify(curSession));
+            }
+            renderShell("settings", "Pengaturan Kost");
+            showToast("Pengaturan kost berhasil disimpan.");
+          }
+        });
+
+      document.getElementById("setPeriodBtn").addEventListener("click", () => {
+        const db = getDB();
+        db.meta.activePeriod = document.getElementById("activePeriodSel").value;
+        saveDB(db);
+        refreshTopbarBadge();
+        document.getElementById("targetMonth").value = nextMonth(
+          db.meta.activePeriod,
+        );
+        showToast(
+          `Periode aktif diubah ke ${formatBulan(db.meta.activePeriod)}.`,
+        );
+      });
+
+      document
+        .getElementById("genBillsForm")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const period = document.getElementById("targetMonth").value;
+          if (!period) return;
+          const db = getDB();
+          const created = generateMonthlyBills(db, period);
+          if (document.getElementById("switchActive").checked)
+            db.meta.activePeriod = period;
+          saveDB(db);
+          refreshTopbarBadge();
+          loadForm();
+          if (created > 0)
+            showToast(
+              `${created} tagihan ${formatBulan(period)} berhasil diterbitkan.`,
+            );
+          else
+            showToast(
+              `Semua penghuni aktif sudah memiliki tagihan ${formatBulan(period)}.`,
+              "error",
+            );
+        });
+
+      loadForm();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pengaduan &amp; Keluhan Penghuni — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/portal.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <style>
+      .attach-preview-wrap {
+        margin-top: 10px;
+        display: grid;
+        gap: 6px;
+      }
+      .attach-preview-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-default);
+        background: var(--bg-canvas);
+        font-size: 12.5px;
+      }
+      .attach-preview-meta span {
+        color: var(--text-secondary);
+        word-break: break-all;
+      }
+      .complaint-photo-box {
+        margin-top: 10px;
+        display: grid;
+        gap: 4px;
+        max-width: 260px;
+      }
+      .complaint-photo-box img {
+        cursor: zoom-in;
+        max-height: 160px;
+      }
+      .attach-note {
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+      .lightbox-img {
+        width: 100%;
+        max-height: 75vh;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <section class="grid-portal-2">
+            <!-- Form Keluhan Baru -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Ajukan Keluhan Baru</h2>
+                  <p>
+                    FR-18: Laporkan kendala fasilitas kamar atau area umum agar
+                    segera ditindaklanjuti pengelola.
+                  </p>
+                </div>
+              </div>
+              <div class="card-body">
+                <form id="complaintForm">
+                  <div class="form-group">
+                    <label for="kategori">Kategori Fasilitas</label>
+                    <select class="select" id="kategori" required>
+                      <option value="AC">AC</option>
+                      <option value="Air">Air</option>
+                      <option value="Listrik">Listrik</option>
+                      <option value="Kebersihan">Kebersihan</option>
+                      <option value="WiFi">WiFi</option>
+                      <option value="Furnitur">Furnitur</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="judul">Judul Keluhan</label>
+                    <input
+                      class="input"
+                      id="judul"
+                      required
+                      placeholder="Contoh: AC kamar A-101 kurang dingin"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="deskripsi">Detail Deskripsi Kendala</label>
+                    <textarea
+                      class="textarea"
+                      id="deskripsi"
+                      rows="4"
+                      required
+                      placeholder="Sejak kemarin malam udara AC hanya keluar angin saja..."
+                    ></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label for="foto"
+                      >Lampiran Foto (Opsional, JPG/PNG/PDF maks. 5 MB)</label
+                    >
+                    <input
+                      class="input"
+                      type="file"
+                      id="foto"
+                      accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                    />
+                    <div id="fotoPreview"></div>
+                  </div>
+                  <button
+                    type="submit"
+                    class="btn btn-primary w-full"
+                    id="submitBtn"
+                  >
+                    Kirim Pengaduan
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Daftar Pengaduan Saya -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 id="listTitle">Daftar Pengaduan Saya</h2>
+                  <p>
+                    Pantau status penanganan dan tanggapan langsung dari
+                    pengelola.
+                  </p>
+                </div>
+              </div>
+              <div class="complaint-list" id="myComplaintList"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal Zoom Foto -->
+    <div class="modal-backdrop" id="zoomModal">
+      <div class="modal" style="max-width: 700px">
+        <div class="modal-head">
+          <div>
+            <h3 id="zoomTitle">Pratinjau Foto Keluhan</h3>
+            <p
+              id="zoomMeta"
+              style="font-size: 12px; color: var(--text-muted); margin-top: 2px"
+            ></p>
+          </div>
+          <button type="button" class="modal-close" data-close="zoomModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <img id="zoomImg" class="lightbox-img" alt="Foto keluhan" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="zoomModal">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/portal.js"></script>
+    <script>
+      requireAuth("penghuni");
+      renderResidentShell("pengaduan", "Pengaduan & Keluhan Fasilitas");
+
+      const fotoInput = document.getElementById("foto");
+      const fotoPreview = document.getElementById("fotoPreview");
+      const submitBtn = document.getElementById("submitBtn");
+
+      let selectedFile = null;
+      let selectedMeta = { nama: "", ukuran: "", tipe: "", dataUrl: "" };
+      let isProcessingFile = false;
+
+      function isValidImgDataUrl(url) {
+        return /^data:image\/(jpeg|png|webp);base64,/i.test(String(url || ""));
+      }
+
+      function nextComplaintId(db) {
+        if (typeof genComplaintId === "function") return genComplaintId(db);
+        const max = db.complaints.reduce((m, c) => {
+          const n = parseInt(String(c.id).replace(/\D/g, ""), 10);
+          return isNaN(n) ? m : Math.max(m, n);
+        }, 0);
+        return `#ADU-${String(max + 1).padStart(3, "0")}`;
+      }
+
+      function complaintNum(id) {
+        const n = parseInt(String(id || "").replace(/\D/g, ""), 10);
+        return isNaN(n) ? 0 : n;
+      }
+
+      function openZoom(src, title, meta) {
+        if (!isValidImgDataUrl(src)) return;
+        document.getElementById("zoomTitle").textContent =
+          title || "Pratinjau Foto Keluhan";
+        document.getElementById("zoomMeta").textContent = meta || "";
+        document.getElementById("zoomImg").src = src;
+        document.getElementById("zoomModal").classList.add("open");
+      }
+
+      function clearFoto() {
+        selectedFile = null;
+        selectedMeta = { nama: "", ukuran: "", tipe: "", dataUrl: "" };
+        isProcessingFile = false;
+        fotoInput.value = "";
+        fotoPreview.innerHTML = "";
+        submitBtn.disabled = false;
+      }
+
+      fotoInput.addEventListener("change", async () => {
+        const f = fotoInput.files[0];
+        if (!f) return clearFoto();
+        const check = validateUploadFile(f);
+        if (!check.ok) {
+          clearFoto();
+          return showToast(check.message, "error");
+        }
+
+        selectedFile = f;
+        const isImg = f.type.startsWith("image/");
+        let dataUrl = "";
+
+        if (isImg) {
+          isProcessingFile = true;
+          submitBtn.disabled = true;
+          fotoPreview.innerHTML = `<div class="attach-preview-wrap"><div class="attach-preview-meta"><span>Menyiapkan pratinjau ${escapeHtml(f.name)}...</span></div></div>`;
+          const compressed = await compressImageToDataUrl(f, 800, 0.65);
+          isProcessingFile = false;
+          submitBtn.disabled = false;
+          if (selectedFile !== f) return;
+          dataUrl = isValidImgDataUrl(compressed) ? compressed : "";
+        }
+
+        selectedMeta = {
+          nama: f.name,
+          ukuran: formatFileSize(f.size),
+          tipe: f.type || "",
+          dataUrl,
+        };
+
+        fotoPreview.innerHTML = `
+        <div class="attach-preview-wrap">
+          <div class="attach-preview-meta">
+            <span><strong>${escapeHtml(selectedMeta.nama)}</strong> (${escapeHtml(selectedMeta.ukuran)})</span>
+            <button type="button" class="btn btn-outline btn-sm" id="removeFotoBtn">Hapus</button>
+          </div>
+          ${
+            dataUrl
+              ? `<img src="${dataUrl}" alt="Pratinjau lampiran" class="preview-thumb" id="formFotoThumb" style="max-height:200px;cursor:zoom-in;">
+               <span class="attach-note">Klik gambar untuk memperbesar. Gambar otomatis dikompres agar aman di penyimpanan browser.</span>`
+              : !isImg
+                ? '<span class="attach-note">Catatan: Pada mode demo lokal, file PDF hanya menyimpan nama &amp; ukuran file (pratinjau penuh aktif setelah terhubung ke server PHP).</span>'
+                : ""
+          }
+        </div>
+      `;
+
+        document
+          .getElementById("removeFotoBtn")
+          .addEventListener("click", clearFoto);
+        const thumb = document.getElementById("formFotoThumb");
+        if (thumb) {
+          thumb.addEventListener("click", () =>
+            openZoom(dataUrl, selectedMeta.nama, selectedMeta.ukuran),
+          );
+        }
+      });
+
+      function render() {
+        const { db, resident } = getResidentContext();
+        const mine = db.complaints
+          .filter((c) => c.residentId === resident?.id)
+          .sort(
+            (a, b) =>
+              (b.tanggal || "").localeCompare(a.tanggal || "") ||
+              complaintNum(b.id) - complaintNum(a.id),
+          );
+
+        document.getElementById("listTitle").textContent =
+          `Daftar Pengaduan Saya (${mine.length})`;
+        const wrap = document.getElementById("myComplaintList");
+        if (!mine.length) {
+          wrap.innerHTML =
+            '<div class="empty-state">Belum ada pengaduan yang dikirim.</div>';
+          return;
+        }
+
+        wrap.innerHTML = mine
+          .map((c) => {
+            const hasImg = isValidImgDataUrl(c.lampiranDataUrl);
+            return `
+          <article class="my-complaint-card">
+            <div class="my-complaint-head">
+              <h3>${escapeHtml(c.judul)}</h3>
+              ${statusBadgeComplaint(c.status)}
+            </div>
+            <div class="my-complaint-meta">${escapeHtml(c.id)} &bull; ${formatTanggal(c.tanggal)} &bull; Kategori: ${escapeHtml(c.kategori || "Umum")}</div>
+            <p class="my-complaint-desc">${escapeHtml(c.deskripsi)}</p>
+            ${c.lampiran ? `<span class="attach-tag">Lampiran: ${escapeHtml(c.lampiran)}${c.lampiranUkuran ? " (" + escapeHtml(c.lampiranUkuran) + ")" : ""}</span>` : ""}
+            ${
+              hasImg
+                ? `
+              <div class="complaint-photo-box">
+                <img src="${c.lampiranDataUrl}" alt="Foto keluhan ${escapeHtml(c.id)}" class="preview-thumb" data-zoom-id="${escapeHtml(c.id)}">
+                <span class="attach-note">Klik foto untuk memperbesar.</span>
+              </div>
+            `
+                : ""
+            }
+            ${c.catatan ? `<div class="reply-box"><strong>Tanggapan Pengelola:</strong> ${escapeHtml(c.catatan)}</div>` : ""}
+          </article>
+        `;
+          })
+          .join("");
+      }
+
+      document
+        .getElementById("myComplaintList")
+        .addEventListener("click", (e) => {
+          const img = e.target.closest("[data-zoom-id]");
+          if (!img) return;
+          const { db } = getResidentContext();
+          const c = db.complaints.find(
+            (item) => item.id === img.dataset.zoomId,
+          );
+          if (c && isValidImgDataUrl(c.lampiranDataUrl)) {
+            openZoom(
+              c.lampiranDataUrl,
+              `${c.id} — ${c.judul}`,
+              c.lampiran || "",
+            );
+          }
+        });
+
+      document
+        .getElementById("complaintForm")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (isProcessingFile)
+            return showToast(
+              "Tunggu sebentar, gambar sedang diproses.",
+              "error",
+            );
+          const { db, resident } = getResidentContext();
+          if (!resident)
+            return showToast("Data penghuni tidak ditemukan.", "error");
+
+          db.complaints.unshift({
+            id: nextComplaintId(db),
+            residentId: resident.id,
+            kategori: document.getElementById("kategori").value,
+            judul: document.getElementById("judul").value.trim(),
+            deskripsi: document.getElementById("deskripsi").value.trim(),
+            tanggal: todayISO(),
+            status: "baru",
+            catatan: "",
+            lampiran: selectedMeta.nama,
+            lampiranUkuran: selectedMeta.ukuran,
+            lampiranTipe: selectedMeta.tipe,
+            lampiranDataUrl: selectedMeta.dataUrl,
+          });
+
+          if (!saveDB(db)) return;
+          e.target.reset();
+          clearFoto();
+          showToast("Pengaduan berhasil dikirim ke pengelola.");
+          render();
+        });
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          document.getElementById(btn.dataset.close).classList.remove("open"),
+        );
+      });
+      document.getElementById("zoomModal").addEventListener("click", (e) => {
+        if (e.target.id === "zoomModal")
+          e.currentTarget.classList.remove("open");
+      });
+
+      render();
+    </script>
+  </body>
+</html>

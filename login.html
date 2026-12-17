@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masuk ke Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .demo-box {
+        display: grid;
+        gap: 3px;
+        line-height: 1.5;
+      }
+      .demo-box .demo-title {
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      .demo-box .demo-line {
+        font-size: 12.5px;
+        word-break: break-word;
+      }
+      .demo-box code {
+        font-size: 12px;
+      }
+      .login-meta {
+        gap: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-wrap">
+      <section class="login-brand">
+        <div>
+          <div class="brand-mark">
+            <span class="brand-icon">KZ</span> Kost Zamrud
+          </div>
+          <span class="login-kicker">PORTAL PENGELOLA &amp; PENGHUNI</span>
+          <h1>Hunian Nyaman, Layanan Lebih Mudah dalam Satu Tempat</h1>
+          <p>
+            Dirancang untuk memudahkan komunikasi, administrasi sewa, dan
+            kenyamanan sehari-hari di Kost Zamrud.
+          </p>
+          <ul class="login-points">
+            <li>Info kamar tersedia selalu diperbarui</li>
+            <li>Tagihan &amp; riwayat pembayaran tercatat rapi</li>
+            <li>Konfirmasi bayar &amp; kwitansi digital praktis</li>
+            <li>Layanan keluhan fasilitas mudah dipantau</li>
+          </ul>
+        </div>
+        <small>&copy; 2026 Kost Zamrud</small>
+      </section>
+
+      <section class="login-panel">
+        <div class="login-card">
+          <h2>Masuk ke Kost Zamrud</h2>
+          <p class="login-sub">Pilih peran Anda untuk masuk ke portal.</p>
+
+          <div class="role-tabs" role="tablist">
+            <button type="button" class="role-tab active" data-role="pengelola">
+              Pengelola / Admin
+            </button>
+            <button type="button" class="role-tab" data-role="penghuni">
+              Penghuni Kost
+            </button>
+          </div>
+
+          <div id="errBox" class="alert-error"></div>
+
+          <form id="loginForm">
+            <div class="form-group">
+              <label for="identity">Username atau Email</label>
+              <input
+                class="input"
+                id="identity"
+                type="text"
+                placeholder="ratna.pengelola@kostzamrud.id"
+                required
+                autocomplete="username"
+              />
+            </div>
+            <div class="form-group">
+              <label for="password">Kata Sandi</label>
+              <div class="pw-wrap">
+                <input
+                  class="input"
+                  id="password"
+                  type="password"
+                  placeholder="•••••••••••"
+                  required
+                  autocomplete="current-password"
+                />
+                <button type="button" class="pw-toggle" id="togglePw">
+                  Lihat
+                </button>
+              </div>
+            </div>
+            <div class="login-meta">
+              <label class="check-label">
+                <input type="checkbox" id="remember30" checked /> Tetap masuk
+                selama 30 menit
+              </label>
+              <button type="button" class="link-emerald" id="forgotBtn">
+                Lupa kata sandi?
+              </button>
+            </div>
+            <button type="submit" class="btn btn-primary w-full" id="submitBtn">
+              Masuk ke Dashboard
+            </button>
+          </form>
+
+          <div class="login-footer-link">
+            <a href="kamar-publik.html" class="link-emerald"
+              >Calon penghuni? Lihat kamar tersedia &rarr;</a
+            >
+          </div>
+
+          <div class="demo-box" id="demoBox">
+            <div class="demo-title">Akun Demo Pengelola</div>
+            <div class="demo-line">
+              Email: <code>ratna.pengelola@kostzamrud.id</code>
+            </div>
+            <div class="demo-line">Sandi: <code>password123</code></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modal Lupa Kata Sandi -->
+    <div class="modal-backdrop" id="infoModal">
+      <div class="modal">
+        <div class="modal-head">
+          <div><h3>Reset Kata Sandi</h3></div>
+          <button type="button" class="modal-close" data-close="infoModal">
+            &times;
+          </button>
+        </div>
+        <div
+          class="modal-body"
+          style="
+            color: var(--text-secondary);
+            font-size: 13.5px;
+            line-height: 1.6;
+          "
+        >
+          Untuk mengatur ulang kata sandi akun penghuni, silakan hubungi
+          pengelola kost.
+          <div
+            style="
+              margin-top: 10px;
+              font-size: 12.5px;
+              color: var(--text-muted);
+            "
+          >
+            Catatan pengujian lokal: gunakan sandi <code>password123</code>.
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-primary" data-close="infoModal">
+            Mengerti
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+      const existing = getSession();
+      if (existing?.role === "pengelola")
+        window.location.replace("dashboard.html");
+      else if (existing?.role === "penghuni")
+        window.location.replace("penghuni-dashboard.html");
+
+      let selectedRole = "pengelola";
+      const identityEl = document.getElementById("identity");
+      const pwEl = document.getElementById("password");
+      const errBox = document.getElementById("errBox");
+      const demoBox = document.getElementById("demoBox");
+      const submitBtn = document.getElementById("submitBtn");
+
+      document.querySelectorAll(".role-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".role-tab")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedRole = btn.dataset.role;
+          errBox.style.display = "none";
+
+          if (selectedRole === "pengelola") {
+            identityEl.placeholder = "ratna.pengelola@kostzamrud.id";
+            submitBtn.textContent = "Masuk ke Dashboard";
+            demoBox.innerHTML =
+              '<div class="demo-title">Akun Demo Pengelola</div>' +
+              '<div class="demo-line">Email: <code>ratna.pengelola@kostzamrud.id</code></div>' +
+              '<div class="demo-line">Sandi: <code>password123</code></div>';
+          } else {
+            identityEl.placeholder = "budi@kostzamrud.id";
+            submitBtn.textContent = "Masuk ke Portal Penghuni";
+            demoBox.innerHTML =
+              '<div class="demo-title">Akun Demo Penghuni</div>' +
+              '<div class="demo-line">Email: <code>budi@kostzamrud.id</code></div>' +
+              '<div class="demo-line">Sandi: <code>password123</code></div>';
+          }
+        });
+      });
+
+      document.getElementById("togglePw").addEventListener("click", (e) => {
+        const show = pwEl.type === "password";
+        pwEl.type = show ? "text" : "password";
+        e.target.textContent = show ? "Tutup" : "Lihat";
+      });
+
+      document.getElementById("loginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        errBox.style.display = "none";
+        const res = loginUser(
+          identityEl.value,
+          pwEl.value,
+          selectedRole,
+          document.getElementById("remember30").checked,
+        );
+        if (!res.ok) {
+          errBox.textContent = res.message;
+          errBox.style.display = "block";
+          return;
+        }
+        window.location.href =
+          res.role === "pengelola"
+            ? "dashboard.html"
+            : "penghuni-dashboard.html";
+      });
+
+      document.getElementById("forgotBtn").addEventListener("click", () => {
+        document.getElementById("infoModal").classList.add("open");
+      });
+      document.querySelectorAll("[data-close]").forEach((el) => {
+        el.addEventListener("click", () =>
+          document.getElementById(el.dataset.close).classList.remove("open"),
+        );
+      });
+    </script>
+  </body>
+</html>

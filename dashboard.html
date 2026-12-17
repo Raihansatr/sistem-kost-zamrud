@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Pengelola — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .status-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .dash-period-select {
+        width: auto;
+        padding: 6px 10px;
+        font-size: 12.5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <section class="stats-grid" id="statsGrid"></section>
+
+          <section class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Pemasukan Sewa 6 Bulan Terakhir</h2>
+                  <p id="chartSub"></p>
+                </div>
+                <span class="badge badge-green" id="chartBadge"></span>
+              </div>
+              <div class="card-body">
+                <div class="bar-chart" id="barChart"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head status-card-head">
+                <div>
+                  <h2 id="statusCardTitle">Status Tagihan</h2>
+                  <p>
+                    Rekap otomatis berdasarkan status pembayaran periode ini.
+                  </p>
+                </div>
+                <select
+                  class="select dash-period-select"
+                  id="dashPeriodSelect"
+                  title="Pilih periode tampilan"
+                ></select>
+              </div>
+              <div class="card-body">
+                <div class="status-list" id="statusList"></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 id="tableCardTitle">
+                Tagihan Menunggu Verifikasi &amp; Jatuh Tempo
+              </h2>
+              <a href="pembayaran.html" class="btn btn-soft btn-sm"
+                >Lihat Semua Tagihan</a
+              >
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID Tagihan</th>
+                    <th>Nama Penghuni</th>
+                    <th>Kamar</th>
+                    <th>Nominal Sewa</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="billBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script>
+      requireAuth("pengelola");
+      renderShell("dashboard", "Dashboard Pengelola");
+
+      const SHORT_MONTHS = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "Mei",
+        "Jun",
+        "Jul",
+        "Agu",
+        "Sep",
+        "Okt",
+        "Nov",
+        "Des",
+      ];
+      const periodSelect = document.getElementById("dashPeriodSelect");
+      let selectedPeriod = activePeriod();
+
+      function shiftMonth(ym, delta) {
+        const parts = String(ym || "2026-12").split("-");
+        const d = new Date(
+          Number(parts[0]) || 2026,
+          (Number(parts[1]) || 12) - 1 + delta,
+          1,
+        );
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function shortMonthLabel(ym) {
+        const m = Number(String(ym || "").split("-")[1]);
+        return SHORT_MONTHS[m - 1] || ym;
+      }
+
+      function getMonthRevenue(db, ym) {
+        const monthBills = db.payments.filter((p) => p.bulan === ym);
+        if (monthBills.length > 0) {
+          return monthBills
+            .filter((p) => p.status === "lunas")
+            .reduce((s, p) => s + Number(p.jumlah || 0), 0);
+        }
+        const [y, m] = String(ym || "").split("-");
+        if (y === "2026") {
+          const label = SHORT_MONTHS[Number(m) - 1];
+          const hist = db.revenueHistory.find((h) => h.label === label);
+          if (hist) return Number(hist.total || 0);
+        }
+        return 0;
+      }
+
+      function render() {
+        const db = getDB();
+        const settings = getSettings(db);
+        const periods = getPeriodList(db);
+        if (!periods.includes(selectedPeriod))
+          selectedPeriod = activePeriod(db);
+
+        periodSelect.innerHTML = periods
+          .map(
+            (p) =>
+              `<option value="${escapeHtml(p)}" ${p === selectedPeriod ? "selected" : ""}>${formatBulan(p)}</option>`,
+          )
+          .join("");
+
+        const bills = db.payments.filter((p) => p.bulan === selectedPeriod);
+        const totalKamar = db.rooms.length;
+        const terisi = db.rooms.filter((r) => r.status === "terisi").length;
+        const kosong = db.rooms.filter((r) => r.status === "kosong").length;
+        const okupansi = totalKamar
+          ? Math.round((terisi / totalKamar) * 100)
+          : 0;
+
+        const lunasBills = bills.filter((p) => p.status === "lunas");
+        const verifBills = bills.filter((p) => p.status === "verifikasi");
+        const belumBills = bills.filter((p) => p.status === "belum_bayar");
+        const telatBills = bills.filter((p) => p.status === "terlambat");
+
+        const pemasukan = lunasBills.reduce(
+          (s, p) => s + Number(p.jumlah || 0),
+          0,
+        );
+        const curShort = shortMonthLabel(selectedPeriod);
+        const prevYm = shiftMonth(selectedPeriod, -1);
+        const prevShort = shortMonthLabel(prevYm);
+        const prevTotal = getMonthRevenue(db, prevYm);
+
+        document.getElementById("statsGrid").innerHTML = `
+        <div class="stat-card">
+          <div class="stat-top"><span class="stat-label">Total Kamar</span><span class="stat-icon">${KZ_ICONS.kamar}</span></div>
+          <div class="stat-value">${totalKamar}</div>
+          <div class="stat-note">Lantai 1 &amp; 2</div>
+        </div>
+        <div class="stat-card info">
+          <div class="stat-top"><span class="stat-label">Kamar Terisi</span><span class="stat-icon">${KZ_ICONS.penghuni}</span></div>
+          <div class="stat-value">${terisi}</div>
+          <div class="stat-note">Okupansi ${okupansi}%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><span class="stat-label">Kamar Kosong</span><span class="stat-icon">${KZ_ICONS.check}</span></div>
+          <div class="stat-value">${kosong}</div>
+          <div class="stat-note">Siap huni</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><span class="stat-label">Pemasukan ${escapeHtml(curShort)}</span><span class="stat-icon">${KZ_ICONS.pembayaran}</span></div>
+          <div class="stat-value">${formatJuta(pemasukan)}</div>
+          <div class="stat-note">${lunasBills.length}/${bills.length} tagihan lunas</div>
+        </div>
+      `;
+
+        // Grafik 6 bulan terakhir berakhir pada periode terpilih
+        const series = [];
+        for (let i = -5; i <= 0; i++) {
+          const ym = shiftMonth(selectedPeriod, i);
+          series.push({
+            label: shortMonthLabel(ym),
+            total: i === 0 ? pemasukan : getMonthRevenue(db, ym),
+            current: i === 0,
+          });
+        }
+        const maxVal = Math.max(...series.map((s) => s.total), 1);
+
+        document.getElementById("chartSub").textContent =
+          `${lunasBills.length}/${bills.length} tagihan ${formatBulan(selectedPeriod)} terverifikasi lunas`;
+
+        const chartBadge = document.getElementById("chartBadge");
+        if (prevTotal > 0) {
+          const diff = ((pemasukan - prevTotal) / prevTotal) * 100;
+          chartBadge.className = `badge ${diff >= 0 ? "badge-green" : "badge-red"}`;
+          chartBadge.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}% vs ${prevShort}`;
+        } else {
+          chartBadge.className = "badge badge-gray";
+          chartBadge.textContent = `Belum ada data ${prevShort}`;
+        }
+
+        document.getElementById("barChart").innerHTML = series
+          .map((s) => {
+            const h =
+              s.total > 0
+                ? Math.max(8, Math.round((s.total / maxVal) * 100))
+                : 0;
+            const fillStyle =
+              s.total > 0
+                ? `height:${h}%`
+                : "height:0;min-height:0;border:none;padding:0;";
+            return `
+          <div class="bar-col">
+            <span class="bar-val">${(s.total / 1000000).toFixed(1)}</span>
+            <div class="bar-track"><div class="bar-fill ${s.current ? "current" : ""}" style="${fillStyle}"></div></div>
+            <span class="bar-label">${escapeHtml(s.label)}</span>
+          </div>
+        `;
+          })
+          .join("");
+
+        // Ringkasan status tagihan periode terpilih
+        const dueDay = Number(settings.jatuhTempoHari) || 10;
+        document.getElementById("statusCardTitle").textContent =
+          `Status Tagihan ${formatBulan(selectedPeriod)}`;
+        document.getElementById("statusList").innerHTML = `
+        <div class="status-row">
+          <div class="status-row-left"><span class="dot dot-green"></span> Lunas Terverifikasi</div>
+          <span class="badge badge-green">${lunasBills.length} Penghuni</span>
+        </div>
+        <div class="status-row">
+          <div class="status-row-left"><span class="dot dot-blue"></span> Menunggu Verifikasi</div>
+          <span class="badge badge-blue">${verifBills.length} Bukti Baru</span>
+        </div>
+        <div class="status-row">
+          <div class="status-row-left"><span class="dot dot-amber"></span> Belum Bayar</div>
+          <span class="badge badge-amber">${belumBills.length} Penghuni</span>
+        </div>
+        <div class="status-row">
+          <div class="status-row-left"><span class="dot dot-red"></span> Terlambat (&gt; Tgl ${dueDay})</div>
+          <span class="badge badge-red">${telatBills.length} Penghuni</span>
+        </div>
+      `;
+
+        document.getElementById("tableCardTitle").textContent =
+          `Tagihan Menunggu Verifikasi & Jatuh Tempo (${formatBulan(selectedPeriod)})`;
+
+        const featured = [
+          ...verifBills,
+          ...telatBills,
+          ...belumBills,
+          ...lunasBills.slice(0, 1),
+        ];
+
+        const tbody = document.getElementById("billBody");
+        if (!featured.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="6" class="empty-state">Belum ada tagihan pada periode ini.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = featured
+          .map((p) => {
+            const res = db.residents.find((r) => r.id === p.residentId);
+            const room = res ? db.rooms.find((r) => r.id === res.roomId) : null;
+            const msg = `Halo ${res?.nama || ""}, pengingat tagihan sewa ${settings.nama} ${p.id} (Kamar ${room?.nomor || "-"}) periode ${formatBulan(p.bulan)} sebesar ${formatRupiah(p.jumlah)}.`;
+            let actionHtml = `<a class="btn btn-soft btn-sm" href="kwitansi.html?id=${encodeURIComponent(p.id)}">Kwitansi</a>`;
+            if (p.status === "verifikasi") {
+              actionHtml = `<a class="btn btn-primary btn-sm" href="pembayaran.html?verify=${encodeURIComponent(p.id)}">Verifikasi</a>`;
+            } else if (p.status === "terlambat") {
+              actionHtml = res?.hp
+                ? `<a class="btn btn-danger btn-sm" target="_blank" rel="noopener" href="${getWaUrl(res.hp, msg)}">Kirim Pengingat</a>`
+                : "-";
+            } else if (p.status === "belum_bayar") {
+              actionHtml = `<a class="btn btn-soft btn-sm" href="pembayaran.html?pay=${encodeURIComponent(p.id)}">Catat Bayar</a>`;
+            }
+
+            return `
+          <tr>
+            <td><strong>${escapeHtml(p.id)}</strong></td>
+            <td>${escapeHtml(res?.nama || "-")}</td>
+            <td>${escapeHtml(room?.nomor || "-")}</td>
+            <td><strong>${formatRupiah(p.jumlah)}</strong></td>
+            <td>${statusBadgePay(p.status, p.terlambatHari)}</td>
+            <td>${actionHtml}</td>
+          </tr>
+        `;
+          })
+          .join("");
+      }
+
+      periodSelect.addEventListener("change", () => {
+        selectedPeriod = periodSelect.value;
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

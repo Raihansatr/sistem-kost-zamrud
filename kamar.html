@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Data Kamar — Kost Zamrud</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main class="page-content">
+        <div class="filter-bar">
+          <div class="tab-group" id="roomTabs"></div>
+          <button class="btn btn-primary" id="addBtn">${KZ_ICONS_PLACEHOLDER}</button>
+        </div>
+
+        <section class="rooms-grid" id="roomsGrid"></section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <form class="modal" id="roomForm">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">Tambah/Ubah Data Kamar</h3>
+          <p>FR-4 &amp; FR-5: Input nomor kamar, tipe, fasilitas, dan harga sewa.</p>
+        </div>
+        <button type="button" class="modal-close" id="closeModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="nomor">Nomor Kamar</label>
+            <input class="input" id="nomor" required placeholder="Contoh: A-105">
+          </div>
+          <div class="form-group">
+            <label for="tipe">Tipe Kamar</label>
+            <select class="select" id="tipe">
+              <option value="VIP AC">VIP AC</option>
+              <option value="Standar">Standar</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fasilitas">Fasilitas</label>
+          <input class="input" id="fasilitas" required placeholder="AC, Kamar Mandi Dalam, Lemari, WiFi">
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="harga">Harga Sewa per Bulan (Rp)</label>
+            <input class="input" id="harga" type="number" min="0" required placeholder="1650000">
+          </div>
+          <div class="form-group">
+            <label for="status">Status Ketersediaan</label>
+            <select class="select" id="status">
+              <option value="kosong">Kosong (Otomatis Terisi saat ada penghuni)</option>
+              <option value="perbaikan">Perbaikan</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="cancelBtn">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Kamar</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    requireAuth('pengelola');
+    renderShell('kamar', 'Manajemen Data Kamar Kost');
+    document.getElementById('addBtn').innerHTML = `${KZ_ICONS.plus} Tambah Kamar`;
+
+    let activeFilter = 'semua';
+    const backdrop = document.getElementById('modalBackdrop');
+    const form = document.getElementById('roomForm');
+
+    function render() {
+      const db = getDB();
+      const total = db.rooms.length;
+      const kosong = db.rooms.filter(r => r.status === 'kosong').length;
+      const terisi = db.rooms.filter(r => r.status === 'terisi').length;
+
+      document.getElementById('roomTabs').innerHTML = `
+        <button class="tab-pill ${activeFilter === 'semua' ? 'active' : ''}" data-filter="semua">Semua (${total})</button>
+        <button class="tab-pill ${activeFilter === 'kosong' ? 'active' : ''}" data-filter="kosong">Kosong (${kosong})</button>
+        <button class="tab-pill ${activeFilter === 'terisi' ? 'active' : ''}" data-filter="terisi">Terisi (${terisi})</button>
+      `;
+      document.querySelectorAll('#roomTabs .tab-pill').forEach(btn => {
+        btn.addEventListener('click', () => { activeFilter = btn.dataset.filter; render(); });
+      });
+
+      const list = db.rooms
+        .filter(r => activeFilter === 'semua' || r.status === activeFilter)
+        .sort((a, b) => a.nomor.localeCompare(b.nomor));
+
+      const grid = document.getElementById('roomsGrid');
+      if (!list.length) {
+        grid.innerHTML = '<div class="card empty-state" style="grid-column:1/-1;">Tidak ada kamar pada filter ini.</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(r => {
+        const res = db.residents.find(p => p.roomId === r.id && p.status === 'aktif');
+        const occText = res ? `Terisi · ${res.nama}` : (r.status === 'perbaikan' ? 'Sedang Perbaikan' : 'Kosong · Siap Huni');
+        return `
+          <article class="room-card">
+            <div class="room-card-top">
+              <div>
+                <h3>Kamar ${escapeHtml(r.nomor)}</h3>
+                <div class="room-price">Tipe ${escapeHtml(r.tipe)} · ${formatRupiah(r.harga)}/bln</div>
+              </div>
+              ${statusBadgeRoom(r.status)}
+            </div>
+            <div class="room-fasilitas">${escapeHtml(r.fasilitas)}</div>
+            <div class="room-occupant ${res ? '' : 'kosong'}">${escapeHtml(occText)}</div>
+            <div class="room-card-foot">
+              <button class="btn btn-outline btn-sm" onclick="editRoom('${escapeHtml(r.id)}')">${KZ_ICONS.edit} Ubah</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteRoom('${escapeHtml(r.id)}')">${KZ_ICONS.trash} Hapus</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openModal(room = null) {
+      form.reset();
+      document.getElementById('editId').value = room ? room.id : '';
+      document.getElementById('modalTitle').textContent = room ? `Ubah Kamar ${room.nomor}` : 'Tambah Data Kamar';
+      if (room) {
+        document.getElementById('nomor').value = room.nomor;
+        document.getElementById('tipe').value = room.tipe;
+        document.getElementById('fasilitas').value = room.fasilitas;
+        document.getElementById('harga').value = room.harga;
+        document.getElementById('status').value = room.status === 'perbaikan' ? 'perbaikan' : 'kosong';
+      }
+      backdrop.classList.add('open');
+    }
+
+    const closeModal = () => backdrop.classList.remove('open');
+    window.editRoom = id => openModal(getDB().rooms.find(r => r.id === id));
+    window.deleteRoom = id => {
+      const db = getDB();
+      if (db.residents.some(p => p.roomId === id && p.status === 'aktif')) {
+        return showToast('Kamar sedang ditempati penghuni aktif. Checkout penghuni dulu.', 'error');
+      }
+      if (!confirm(`Hapus Kamar ${id}?`)) return;
+      db.rooms = db.rooms.filter(r => r.id !== id);
+      saveDB(db);
+      showToast('Kamar berhasil dihapus.');
+      render();
+    };
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const db = getDB();
+      const editId = document.getElementById('editId').value;
+      const nomor = document.getElementById('nomor').value.trim().toUpperCase();
+      const payload = {
+        id: editId || nomor,
+        nomor,
+        lantai: nomor.startsWith('B') || nomor.startsWith('2') ? 2 : 1,
+        tipe: document.getElementById('tipe').value,
+        harga: Number(document.getElementById('harga').value),
+        fasilitas: document.getElementById('fasilitas').value.trim(),
+        status: document.getElementById('status').value
+      };
+
+      if (editId) {
+        const idx = db.rooms.findIndex(r => r.id === editId);
+        if (idx >= 0) db.rooms[idx] = { ...db.rooms[idx], ...payload, id: editId };
+        showToast('Data kamar diperbarui.');
+      } else {
+        if (db.rooms.some(r => r.nomor.toUpperCase() === nomor)) {
+          return showToast('Nomor kamar sudah terdaftar.', 'error');
+        }
+        db.rooms.push(payload);
+        showToast('Kamar baru ditambahkan.');
+      }
+      saveDB(db);
+      closeModal();
+      render();
+    });
+
+    document.getElementById('addBtn').addEventListener('click', () => openModal());
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('cancelBtn').addEventListener('click', closeModal);
+    render();
+  </script>
+</body>
+</html>

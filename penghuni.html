@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manajemen Data Penghuni — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <style>
+      .res-sub {
+        display: block;
+        font-size: 11.5px;
+        color: var(--text-muted);
+        margin-top: 2px;
+        line-height: 1.4;
+      }
+      .res-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .res-table th,
+      .res-table td {
+        padding: 12px 14px;
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      .res-table td.name-col {
+        white-space: normal;
+        min-width: 190px;
+      }
+      .res-table td.acc-col {
+        white-space: normal;
+        min-width: 145px;
+      }
+      .res-table th.col-actions,
+      .res-table td.col-actions {
+        width: 1%;
+        white-space: nowrap;
+      }
+      .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        gap: 6px;
+        align-items: center;
+        justify-content: start;
+      }
+      .actions-grid .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        width: 100%;
+        padding: 5px 10px;
+        font-size: 12px;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+      .actions-grid .btn svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+      }
+      .inline-section {
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
+        background: var(--bg-canvas);
+        padding: 12px 14px;
+        margin-top: 4px;
+        margin-bottom: 12px;
+        display: grid;
+        gap: 10px;
+      }
+      .checkout-box {
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
+        background: var(--bg-canvas);
+        padding: 12px 14px;
+        margin-bottom: 14px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        display: grid;
+        gap: 4px;
+      }
+      .acc-badge-active {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--brand-primary-light);
+        color: var(--brand-primary-hover);
+        border: 1px solid var(--brand-primary-border);
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .acc-badge-none {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <div class="filter-bar">
+            <div class="tab-group" id="statusTabs"></div>
+            <div class="toolbar">
+              <input
+                class="input"
+                type="search"
+                id="searchInput"
+                placeholder="Cari nama, kamar, HP, akun..."
+                style="width: 230px"
+              />
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                id="addBtn"
+              ></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 id="listTitle">Daftar Penghuni</h2>
+                <p>
+                  Kelola biodata, deposit, proses checkout kamar, serta akun
+                  login portal penghuni.
+                </p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="res-table">
+                <thead>
+                  <tr>
+                    <th>Penghuni</th>
+                    <th>Kamar &amp; Masuk</th>
+                    <th>Deposit</th>
+                    <th>Akun Login</th>
+                    <th>Status</th>
+                    <th class="col-actions">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal Tambah / Ubah Penghuni -->
+    <div class="modal-backdrop" id="modalBackdrop">
+      <form class="modal" id="resForm" style="max-width: 560px">
+        <div class="modal-head">
+          <div>
+            <h3 id="modalTitle">Daftarkan Penghuni Baru</h3>
+            <p>
+              FR-8 &amp; FR-10: Menghubungkan penghuni dengan kamar kosong
+              otomatis.
+            </p>
+          </div>
+          <button type="button" class="modal-close" data-close="modalBackdrop">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="nama">Nama Lengkap</label>
+              <input
+                class="input"
+                id="nama"
+                required
+                placeholder="Contoh: Rendra Saputra"
+              />
+            </div>
+            <div class="form-group">
+              <label for="hp">No. Handphone/WA</label>
+              <input
+                class="input"
+                id="hp"
+                required
+                placeholder="0812-9000-1122"
+              />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="roomId">Kamar</label>
+              <select class="select" id="roomId"></select>
+            </div>
+            <div class="form-group">
+              <label for="deposit">Deposit (Rp)</label>
+              <input
+                class="input"
+                id="deposit"
+                type="number"
+                min="0"
+                value="500000"
+                required
+              />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="tglMasuk">Tanggal Masuk</label>
+              <input class="input" id="tglMasuk" type="date" required />
+            </div>
+            <div class="form-group">
+              <label for="status">Status Penghuni</label>
+              <select class="select" id="status">
+                <option value="aktif">Aktif</option>
+                <option value="checkout">Checkout</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Info Checkout (saat status Checkout) -->
+          <div class="inline-section" id="checkoutFields" style="display: none">
+            <div class="form-grid">
+              <div class="form-group" style="margin-bottom: 0">
+                <label for="tglKeluar">Tanggal Keluar</label>
+                <input class="input" id="tglKeluar" type="date" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0">
+                <label for="alasanKeluar">Alasan Checkout</label>
+                <input
+                  class="input"
+                  id="alasanKeluar"
+                  placeholder="Pindah kerja / lulus kuliah"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Opsi Cepat saat Penghuni Baru -->
+          <div id="newOnlyOptions" class="inline-section">
+            <label class="check-label" style="font-size: 13px">
+              <input type="checkbox" id="createFirstBill" checked />
+              Sekalian terbitkan tagihan periode aktif (<span
+                id="activePeriodLabel"
+                >-</span
+              >)
+            </label>
+            <label class="check-label" style="font-size: 13px">
+              <input type="checkbox" id="createAccountNow" />
+              Sekalian buatkan akun login portal penghuni
+            </label>
+            <div id="newAccountFields" style="display: none">
+              <div class="form-grid">
+                <div class="form-group" style="margin-bottom: 8px">
+                  <label for="newUsername">Username Login</label>
+                  <input
+                    class="input"
+                    id="newUsername"
+                    placeholder="contoh: rendra"
+                  />
+                </div>
+                <div class="form-group" style="margin-bottom: 8px">
+                  <label for="newEmail">Email Login</label>
+                  <input
+                    class="input"
+                    id="newEmail"
+                    type="email"
+                    placeholder="rendra@kostzamrud.id"
+                  />
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom: 0">
+                <label for="newPassword">Password Awal (min. 6 karakter)</label>
+                <input
+                  class="input"
+                  id="newPassword"
+                  type="text"
+                  value="password123"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="modalBackdrop"
+          >
+            Batal
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Simpan Data Penghuni
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Proses Checkout -->
+    <div class="modal-backdrop" id="checkoutModal">
+      <form class="modal" id="checkoutForm" style="max-width: 480px">
+        <div class="modal-head">
+          <div>
+            <h3>Proses Checkout Penghuni</h3>
+            <p>
+              Kamar akan otomatis berubah menjadi Kosong setelah dikonfirmasi.
+            </p>
+          </div>
+          <button type="button" class="modal-close" data-close="checkoutModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="coResId" />
+          <div class="checkout-box" id="coSummary"></div>
+          <div class="form-group">
+            <label for="coDate">Tanggal Checkout</label>
+            <input class="input" type="date" id="coDate" required />
+          </div>
+          <div class="form-group">
+            <label for="coReason">Alasan Checkout</label>
+            <textarea
+              class="textarea"
+              id="coReason"
+              rows="2"
+              required
+              placeholder="Contoh: Pindah tugas kerja / kontrak selesai"
+            ></textarea>
+          </div>
+          <label
+            class="check-label"
+            id="coDelAccWrap"
+            style="font-size: 13px; display: none"
+          >
+            <input type="checkbox" id="coDelAcc" />
+            Sekalian hapus akun login portal milik penghuni ini
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="checkoutModal"
+          >
+            Batal
+          </button>
+          <button type="submit" class="btn btn-danger">
+            Konfirmasi Checkout
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Kelola Akun Login -->
+    <div class="modal-backdrop" id="accountModal">
+      <form class="modal" id="accountForm" style="max-width: 460px">
+        <div class="modal-head">
+          <div>
+            <h3 id="accModalTitle">Kelola Akun Login</h3>
+            <p id="accModalSub"></p>
+          </div>
+          <button type="button" class="modal-close" data-close="accountModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="accResId" />
+          <div class="form-group">
+            <label for="accUsername">Username</label>
+            <input
+              class="input"
+              id="accUsername"
+              required
+              placeholder="contoh: budi"
+            />
+          </div>
+          <div class="form-group">
+            <label for="accEmail">Email</label>
+            <input
+              class="input"
+              id="accEmail"
+              type="email"
+              required
+              placeholder="budi@kostzamrud.id"
+            />
+          </div>
+          <div class="form-group">
+            <label for="accPassword">Password Login</label>
+            <input
+              class="input"
+              id="accPassword"
+              type="text"
+              placeholder="Minimal 6 karakter"
+            />
+            <span class="helper-text" id="accPwdHint"></span>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-danger"
+            id="delAccBtn"
+            style="margin-right: auto; display: none"
+          >
+            Hapus Akun
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="accountModal"
+          >
+            Batal
+          </button>
+          <button type="submit" class="btn btn-primary">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script>
+      requireAuth("pengelola");
+      renderShell("penghuni", "Manajemen Data Penghuni");
+      document.getElementById("addBtn").innerHTML =
+        `${KZ_ICONS.plus} Daftarkan Penghuni`;
+
+      let statusFilter = "semua";
+      const modalBackdrop = document.getElementById("modalBackdrop");
+      const checkoutModal = document.getElementById("checkoutModal");
+      const accountModal = document.getElementById("accountModal");
+      const resForm = document.getElementById("resForm");
+      const statusSel = document.getElementById("status");
+      const roomSel = document.getElementById("roomId");
+      const createAccountNow = document.getElementById("createAccountNow");
+
+      function slugFromName(nama) {
+        return (
+          String(nama || "")
+            .trim()
+            .toLowerCase()
+            .split(/\s+/)[0]
+            .replace(/[^a-z0-9]/g, "") || "penghuni"
+        );
+      }
+
+      function syncStatusFields() {
+        const isCheckout = statusSel.value === "checkout";
+        document.getElementById("checkoutFields").style.display = isCheckout
+          ? "grid"
+          : "none";
+        roomSel.required = !isCheckout;
+        if (isCheckout && !document.getElementById("tglKeluar").value) {
+          document.getElementById("tglKeluar").value = todayISO();
+        }
+        if (!document.getElementById("editId").value) {
+          document.getElementById("createFirstBill").disabled = isCheckout;
+          if (isCheckout)
+            document.getElementById("createFirstBill").checked = false;
+        }
+      }
+
+      function populateRooms(currentRoomId = "") {
+        const db = getDB();
+        const opts = db.rooms
+          .filter((r) => r.status === "kosong" || r.id === currentRoomId)
+          .sort((a, b) => a.nomor.localeCompare(b.nomor));
+        if (!opts.length) {
+          roomSel.innerHTML =
+            '<option value="">Tidak ada kamar kosong tersedia</option>';
+          return;
+        }
+        roomSel.innerHTML = opts
+          .map(
+            (r) =>
+              `<option value="${escapeHtml(r.id)}">${escapeHtml(r.nomor)} (${escapeHtml(r.tipe)} — ${formatRupiah(r.harga)})</option>`,
+          )
+          .join("");
+        if (currentRoomId) roomSel.value = currentRoomId;
+      }
+
+      function checkAccountDuplicate(db, username, email, excludeResId) {
+        const u = username.toLowerCase();
+        const em = email.toLowerCase();
+        if (u === "admin" || em === "ratna.pengelola@kostzamrud.id") {
+          return "Username atau email tersebut sudah digunakan akun pengelola.";
+        }
+        const dupUser = db.accounts.some(
+          (a) =>
+            a.residentId !== excludeResId &&
+            String(a.username || "").toLowerCase() === u,
+        );
+        if (dupUser)
+          return `Username "${username}" sudah dipakai penghuni lain.`;
+        const dupEmail = db.accounts.some(
+          (a) =>
+            a.residentId !== excludeResId &&
+            String(a.email || "").toLowerCase() === em,
+        );
+        if (dupEmail) return `Email "${email}" sudah dipakai penghuni lain.`;
+        return "";
+      }
+
+      function render() {
+        const db = getDB();
+        const aktifCount = db.residents.filter(
+          (r) => r.status === "aktif",
+        ).length;
+        const checkoutCount = db.residents.filter(
+          (r) => r.status === "checkout",
+        ).length;
+
+        document.getElementById("statusTabs").innerHTML = `
+        <button type="button" class="tab-pill ${statusFilter === "semua" ? "active" : ""}" data-f="semua">Semua (${db.residents.length})</button>
+        <button type="button" class="tab-pill ${statusFilter === "aktif" ? "active" : ""}" data-f="aktif">Aktif (${aktifCount})</button>
+        <button type="button" class="tab-pill ${statusFilter === "checkout" ? "active" : ""}" data-f="checkout">Checkout (${checkoutCount})</button>
+      `;
+
+        const q = document
+          .getElementById("searchInput")
+          .value.trim()
+          .toLowerCase();
+        const list = db.residents
+          .filter((r) => statusFilter === "semua" || r.status === statusFilter)
+          .filter((r) => {
+            if (!q) return true;
+            const acc = db.accounts.find((a) => a.residentId === r.id);
+            const hay =
+              `${r.id} ${r.nama} ${r.hp} ${r.roomId || ""} ${acc?.username || ""} ${acc?.email || ""}`.toLowerCase();
+            return hay.includes(q);
+          })
+          .sort(
+            (a, b) =>
+              (a.status === "aktif" ? -1 : 1) -
+                (b.status === "aktif" ? -1 : 1) || a.nama.localeCompare(b.nama),
+          );
+
+        document.getElementById("listTitle").textContent =
+          `Daftar Penghuni (${aktifCount} aktif • ${checkoutCount} checkout)`;
+
+        const tbody = document.getElementById("tableBody");
+        if (!list.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="6" class="empty-state">Tidak ada penghuni ditemukan.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list
+          .map((p) => {
+            const acc = db.accounts.find((a) => a.residentId === p.id);
+            const subMeta =
+              p.status === "checkout" && p.tglKeluar
+                ? `<span class="res-sub">${escapeHtml(p.id)} &bull; ${escapeHtml(p.hp)}<br>Keluar ${formatTanggal(p.tglKeluar)}${p.alasanKeluar ? " — " + escapeHtml(p.alasanKeluar) : ""}</span>`
+                : `<span class="res-sub">${escapeHtml(p.id)} &bull; ${escapeHtml(p.hp)}</span>`;
+            const accCell = acc
+              ? `<span class="acc-badge-active">${escapeHtml(acc.username)}</span><span class="res-sub">${escapeHtml(acc.email)}</span>`
+              : `<span class="acc-badge-none">Belum ada</span>`;
+
+            const actionBtns =
+              p.status === "aktif"
+                ? `
+            <button type="button" class="btn btn-soft btn-sm" data-acc-id="${escapeHtml(p.id)}">Akun</button>
+            <button type="button" class="btn btn-outline btn-sm" data-co-id="${escapeHtml(p.id)}">Checkout</button>
+            <button type="button" class="btn btn-outline btn-sm" data-edit-id="${escapeHtml(p.id)}">Ubah</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-id="${escapeHtml(p.id)}" title="Hapus">${KZ_ICONS.trash} Hapus</button>
+          `
+                : `
+            <button type="button" class="btn btn-soft btn-sm" data-acc-id="${escapeHtml(p.id)}">Akun</button>
+            <button type="button" class="btn btn-outline btn-sm" data-edit-id="${escapeHtml(p.id)}">Ubah</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-id="${escapeHtml(p.id)}" title="Hapus" style="grid-column:1 / -1;">${KZ_ICONS.trash} Hapus</button>
+          `;
+
+            return `
+          <tr>
+            <td class="name-col"><strong>${escapeHtml(p.nama)}</strong>${subMeta}</td>
+            <td><strong>${escapeHtml(p.roomId || "-")}</strong><span class="res-sub">${formatTanggal(p.tglMasuk)}</span></td>
+            <td>${formatRupiah(p.deposit || 0)}</td>
+            <td class="acc-col">${accCell}</td>
+            <td>${statusBadgeRes(p.status)}</td>
+            <td class="col-actions">
+              <div class="actions-grid">${actionBtns}</div>
+            </td>
+          </tr>
+        `;
+          })
+          .join("");
+      }
+
+      function openResModal(res = null) {
+        const db = getDB();
+        resForm.reset();
+        document.getElementById("editId").value = res ? res.id : "";
+        document.getElementById("modalTitle").textContent = res
+          ? "Ubah Data Penghuni"
+          : "Daftarkan Penghuni Baru";
+        document.getElementById("tglMasuk").value = res
+          ? res.tglMasuk
+          : todayISO();
+        document.getElementById("deposit").value = res
+          ? (res.deposit ?? 0)
+          : 500000;
+        document.getElementById("tglKeluar").value = res?.tglKeluar || "";
+        document.getElementById("alasanKeluar").value = res?.alasanKeluar || "";
+        document.getElementById("activePeriodLabel").textContent = formatBulan(
+          activePeriod(db),
+        );
+
+        populateRooms(res ? res.roomId : "");
+        if (res) {
+          document.getElementById("nama").value = res.nama;
+          document.getElementById("hp").value = res.hp;
+          document.getElementById("status").value = res.status;
+          document.getElementById("newOnlyOptions").style.display = "none";
+        } else {
+          document.getElementById("status").value = "aktif";
+          document.getElementById("newOnlyOptions").style.display = "grid";
+          document.getElementById("createFirstBill").checked = true;
+          createAccountNow.checked = false;
+          document.getElementById("newAccountFields").style.display = "none";
+          document.getElementById("newPassword").value = "password123";
+        }
+        syncStatusFields();
+        modalBackdrop.classList.add("open");
+      }
+
+      function openCheckoutModal(id) {
+        const db = getDB();
+        const p = db.residents.find((r) => r.id === id);
+        if (!p) return;
+        const unpaid = db.payments.filter(
+          (pay) => pay.residentId === p.id && pay.status !== "lunas",
+        );
+        const unpaidTotal = unpaid.reduce(
+          (s, pay) => s + Number(pay.jumlah || 0),
+          0,
+        );
+        const hasAcc = db.accounts.some((a) => a.residentId === p.id);
+
+        document.getElementById("coResId").value = p.id;
+        document.getElementById("coDate").value = todayISO();
+        document.getElementById("coReason").value = "";
+        document.getElementById("coSummary").innerHTML = `
+        <div><strong>${escapeHtml(p.nama)}</strong> (${escapeHtml(p.id)}) — Kamar <strong>${escapeHtml(p.roomId || "-")}</strong></div>
+        <div>Deposit tercatat: <strong>${formatRupiah(p.deposit || 0)}</strong></div>
+        <div>Tagihan belum lunas: <strong style="color:${unpaid.length ? "var(--danger-text)" : "var(--brand-primary)"};">${unpaid.length ? `${unpaid.length} tagihan (${formatRupiah(unpaidTotal)})` : "Tidak ada (bersih)"}</strong></div>
+      `;
+        document.getElementById("coDelAcc").checked = false;
+        document.getElementById("coDelAccWrap").style.display = hasAcc
+          ? "flex"
+          : "none";
+        checkoutModal.classList.add("open");
+      }
+
+      function openAccountModal(id) {
+        const db = getDB();
+        const p = db.residents.find((r) => r.id === id);
+        if (!p) return;
+        const acc = db.accounts.find((a) => a.residentId === id);
+
+        document.getElementById("accResId").value = p.id;
+        document.getElementById("accModalSub").textContent =
+          `${p.nama} (${p.id}) • Kamar ${p.roomId || "-"}`;
+
+        if (acc) {
+          document.getElementById("accModalTitle").textContent =
+            "Ubah / Reset Akun Login";
+          document.getElementById("accUsername").value = acc.username;
+          document.getElementById("accEmail").value = acc.email;
+          document.getElementById("accPassword").value = "";
+          document.getElementById("accPassword").required = false;
+          document.getElementById("accPwdHint").textContent =
+            "Kosongkan password jika tidak ingin mengganti password saat ini.";
+          document.getElementById("delAccBtn").style.display = "inline-flex";
+        } else {
+          const base = slugFromName(p.nama);
+          document.getElementById("accModalTitle").textContent =
+            "Buat Akun Login Penghuni";
+          document.getElementById("accUsername").value = base;
+          document.getElementById("accEmail").value = `${base}@kostzamrud.id`;
+          document.getElementById("accPassword").value = "password123";
+          document.getElementById("accPassword").required = true;
+          document.getElementById("accPwdHint").textContent =
+            "Penghuni dapat login memakai username atau email ini.";
+          document.getElementById("delAccBtn").style.display = "none";
+        }
+
+        accountModal.classList.add("open");
+      }
+
+      resForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        const settings = getSettings(db);
+        const editId = document.getElementById("editId").value;
+        const nama = document.getElementById("nama").value.trim();
+        const status = statusSel.value;
+        const roomId = roomSel.value;
+
+        if (status === "aktif" && !roomId) {
+          return showToast(
+            "Pilih kamar kosong untuk penghuni berstatus aktif.",
+            "error",
+          );
+        }
+
+        const depositVal = Math.max(
+          0,
+          Number(document.getElementById("deposit").value) || 0,
+        );
+        const tglKeluar =
+          status === "checkout"
+            ? document.getElementById("tglKeluar").value || todayISO()
+            : "";
+        const alasanKeluar =
+          status === "checkout"
+            ? document.getElementById("alasanKeluar").value.trim()
+            : "";
+
+        if (editId) {
+          const idx = db.residents.findIndex((p) => p.id === editId);
+          if (idx < 0) return;
+          const updated = {
+            ...db.residents[idx],
+            nama,
+            hp: document.getElementById("hp").value.trim(),
+            roomId: roomId || db.residents[idx].roomId || "",
+            tglMasuk: document.getElementById("tglMasuk").value,
+            deposit: depositVal,
+            status,
+          };
+          if (status === "checkout") {
+            updated.tglKeluar = tglKeluar;
+            updated.alasanKeluar = alasanKeluar;
+          } else {
+            delete updated.tglKeluar;
+            delete updated.alasanKeluar;
+          }
+          db.residents[idx] = updated;
+
+          const linkedAcc = db.accounts.find((a) => a.residentId === editId);
+          if (linkedAcc) {
+            linkedAcc.nama = nama;
+            linkedAcc.inisial = getInitials(nama);
+          }
+
+          if (!saveDB(db)) return;
+          refreshTopbarBadge();
+          modalBackdrop.classList.remove("open");
+          showToast("Data penghuni & status kamar diperbarui.");
+          render();
+          return;
+        }
+
+        // Penghuni baru
+        let newAcc = null;
+        if (createAccountNow.checked) {
+          const u = document
+            .getElementById("newUsername")
+            .value.trim()
+            .toLowerCase();
+          const em = document
+            .getElementById("newEmail")
+            .value.trim()
+            .toLowerCase();
+          const pw = document.getElementById("newPassword").value;
+          if (!u || !em || pw.length < 6) {
+            return showToast(
+              "Lengkapi username, email, dan password minimal 6 karakter.",
+              "error",
+            );
+          }
+          const dupMsg = checkAccountDuplicate(db, u, em, "");
+          if (dupMsg) return showToast(dupMsg, "error");
+          newAcc = {
+            username: u,
+            email: em,
+            password: pw,
+            nama,
+            inisial: getInitials(nama),
+            role: "penghuni",
+            residentId: "",
+          };
+        }
+
+        const newId = genId("P");
+        const newRes = {
+          id: newId,
+          nama,
+          hp: document.getElementById("hp").value.trim(),
+          roomId: roomId || "",
+          tglMasuk: document.getElementById("tglMasuk").value,
+          deposit: depositVal,
+          status,
+        };
+        if (status === "checkout") {
+          newRes.tglKeluar = tglKeluar;
+          newRes.alasanKeluar = alasanKeluar;
+        }
+        db.residents.unshift(newRes);
+
+        if (newAcc) {
+          newAcc.residentId = newId;
+          db.accounts.push(newAcc);
+        }
+
+        let billed = false;
+        if (
+          status === "aktif" &&
+          document.getElementById("createFirstBill").checked &&
+          roomId
+        ) {
+          const room = db.rooms.find((r) => r.id === roomId);
+          const period = activePeriod(db);
+          const dueDay = String(
+            Math.min(28, Math.max(1, Number(settings.jatuhTempoHari) || 10)),
+          ).padStart(2, "0");
+          db.payments.unshift({
+            id: genBillId(db),
+            trxNo: "-",
+            residentId: newId,
+            bulan: period,
+            jumlah: room ? Number(room.harga) : 0,
+            jatuhTempo: `${period}-${dueDay}`,
+            tglBayar: "",
+            metode: "",
+            status: "belum_bayar",
+            rejectReason: "",
+          });
+          billed = true;
+        }
+
+        if (!saveDB(db)) return;
+        refreshTopbarBadge();
+        modalBackdrop.classList.remove("open");
+        showToast(
+          `Penghuni baru terdaftar${billed ? " + tagihan perdana dibuat" : ""}${newAcc ? " + akun login aktif" : ""}.`,
+        );
+        render();
+      });
+
+      document
+        .getElementById("checkoutForm")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const db = getDB();
+          const id = document.getElementById("coResId").value;
+          const p = db.residents.find((r) => r.id === id);
+          if (!p) return;
+          p.status = "checkout";
+          p.tglKeluar = document.getElementById("coDate").value || todayISO();
+          p.alasanKeluar = document.getElementById("coReason").value.trim();
+          if (document.getElementById("coDelAcc").checked) {
+            db.accounts = db.accounts.filter((a) => a.residentId !== id);
+          }
+          if (!saveDB(db)) return;
+          refreshTopbarBadge();
+          checkoutModal.classList.remove("open");
+          showToast(
+            `${p.nama} selesai checkout & kamar ${p.roomId || ""} kembali kosong.`,
+          );
+          render();
+        });
+
+      document.getElementById("accountForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        const resId = document.getElementById("accResId").value;
+        const p = db.residents.find((r) => r.id === resId);
+        if (!p) return;
+
+        const u = document
+          .getElementById("accUsername")
+          .value.trim()
+          .toLowerCase();
+        const em = document
+          .getElementById("accEmail")
+          .value.trim()
+          .toLowerCase();
+        const pw = document.getElementById("accPassword").value;
+        const existing = db.accounts.find((a) => a.residentId === resId);
+
+        const dupMsg = checkAccountDuplicate(db, u, em, resId);
+        if (dupMsg) return showToast(dupMsg, "error");
+
+        if ((!existing || pw.length > 0) && pw.length < 6) {
+          return showToast("Password minimal 6 karakter.", "error");
+        }
+
+        if (existing) {
+          existing.username = u;
+          existing.email = em;
+          existing.nama = p.nama;
+          existing.inisial = getInitials(p.nama);
+          if (pw.length >= 6) existing.password = pw;
+        } else {
+          db.accounts.push({
+            username: u,
+            email: em,
+            password: pw,
+            nama: p.nama,
+            inisial: getInitials(p.nama),
+            role: "penghuni",
+            residentId: p.id,
+          });
+        }
+
+        if (!saveDB(db)) return;
+        accountModal.classList.remove("open");
+        showToast(`Akun login untuk ${p.nama} berhasil disimpan.`);
+        render();
+      });
+
+      document.getElementById("delAccBtn").addEventListener("click", () => {
+        const resId = document.getElementById("accResId").value;
+        if (
+          !confirm(
+            "Hapus akun login penghuni ini? Penghuni tidak akan bisa masuk ke portal.",
+          )
+        )
+          return;
+        const db = getDB();
+        db.accounts = db.accounts.filter((a) => a.residentId !== resId);
+        if (!saveDB(db)) return;
+        accountModal.classList.remove("open");
+        showToast("Akun login berhasil dihapus.");
+        render();
+      });
+
+      document.getElementById("statusTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-f]");
+        if (!btn) return;
+        statusFilter = btn.dataset.f;
+        render();
+      });
+
+      document.getElementById("tableBody").addEventListener("click", (e) => {
+        const accBtn = e.target.closest("[data-acc-id]");
+        if (accBtn) return openAccountModal(accBtn.dataset.accId);
+        const coBtn = e.target.closest("[data-co-id]");
+        if (coBtn) return openCheckoutModal(coBtn.dataset.coId);
+        const editBtn = e.target.closest("[data-edit-id]");
+        if (editBtn)
+          return openResModal(
+            getDB().residents.find((p) => p.id === editBtn.dataset.editId),
+          );
+        const delBtn = e.target.closest("[data-del-id]");
+        if (delBtn) {
+          const id = delBtn.dataset.delId;
+          const db = getDB();
+          const p = db.residents.find((r) => r.id === id);
+          if (!p) return;
+          const hasAcc = db.accounts.some((a) => a.residentId === id);
+          const payCount = db.payments.filter(
+            (pay) => pay.residentId === id,
+          ).length;
+          const warn = `Hapus data penghuni ${p.nama}? Status kamar akan otomatis disesuaikan.${hasAcc ? " Akun login portal miliknya juga akan dihapus." : ""}${payCount ? ` (Catatan: ${payCount} riwayat tagihan tetap tersimpan.)` : ""}`;
+          if (!confirm(warn)) return;
+          db.residents = db.residents.filter((r) => r.id !== id);
+          db.accounts = db.accounts.filter((a) => a.residentId !== id);
+          if (!saveDB(db)) return;
+          refreshTopbarBadge();
+          showToast("Data penghuni dihapus.");
+          render();
+        }
+      });
+
+      createAccountNow.addEventListener("change", () => {
+        const show = createAccountNow.checked;
+        document.getElementById("newAccountFields").style.display = show
+          ? "block"
+          : "none";
+        if (show && !document.getElementById("newUsername").value) {
+          const base = slugFromName(document.getElementById("nama").value);
+          document.getElementById("newUsername").value = base;
+          document.getElementById("newEmail").value = `${base}@kostzamrud.id`;
+        }
+      });
+
+      statusSel.addEventListener("change", syncStatusFields);
+      document
+        .getElementById("addBtn")
+        .addEventListener("click", () => openResModal());
+      document.getElementById("searchInput").addEventListener("input", render);
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          document.getElementById(btn.dataset.close).classList.remove("open"),
+        );
+      });
+      [modalBackdrop, checkoutModal, accountModal].forEach((el) => {
+        el.addEventListener("click", (e) => {
+          if (e.target === el) el.classList.remove("open");
+        });
+      });
+
+      render();
+    </script>
+  </body>
+</html>

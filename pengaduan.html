@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pengaduan &amp; Keluhan Fasilitas — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <style>
+      .comp-meta-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .kat-pill {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-default);
+        color: var(--text-secondary);
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .photo-pill {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--brand-primary-light);
+        border: 1px solid var(--brand-primary-border);
+        color: var(--brand-primary-hover);
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .note-mini {
+        margin-top: 6px;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        background: var(--bg-canvas);
+        border-left: 3px solid var(--brand-primary);
+        padding: 6px 10px;
+        border-radius: 0 6px 6px 0;
+      }
+      .comp-attach-box {
+        border: 1px dashed var(--border-strong);
+        border-radius: 10px;
+        padding: 12px;
+        background: var(--bg-canvas);
+        margin-bottom: 14px;
+        display: grid;
+        gap: 8px;
+      }
+      .comp-attach-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+      }
+      .comp-attach-box img {
+        cursor: zoom-in;
+        max-height: 220px;
+      }
+      .lightbox-img {
+        width: 100%;
+        max-height: 75vh;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <div class="filter-bar">
+            <div class="tab-group" id="compTabs"></div>
+            <div class="toolbar">
+              <select class="select" id="kategoriFilter" style="width: auto">
+                <option value="">Semua Kategori</option>
+                <option value="AC">AC</option>
+                <option value="Air">Air</option>
+                <option value="Listrik">Listrik</option>
+                <option value="Kebersihan">Kebersihan</option>
+                <option value="WiFi">WiFi</option>
+                <option value="Furnitur">Furnitur</option>
+              </select>
+              <input
+                class="input"
+                type="search"
+                id="searchInput"
+                placeholder="Cari kamar, nama, keluhan..."
+                style="width: 220px"
+              />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="complaint-list" id="complaintList"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal Detail -->
+    <div class="modal-backdrop" id="detailModal">
+      <form class="modal" id="detailForm" style="max-width: 560px">
+        <div class="modal-head">
+          <div>
+            <h3 id="modalTitle">Detail Pengaduan</h3>
+            <p id="modalSub"></p>
+          </div>
+          <button type="button" class="modal-close" data-close="detailModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="compId" />
+          <div
+            id="compDesc"
+            style="
+              padding: 12px;
+              border: 1px solid var(--border-default);
+              border-radius: 8px;
+              background: var(--bg-canvas);
+              margin-bottom: 14px;
+              font-size: 13.5px;
+              color: var(--text-secondary);
+            "
+          ></div>
+          <div id="compAttachArea"></div>
+          <div class="form-group">
+            <label for="compStatus">Status Penanganan</label>
+            <select class="select" id="compStatus">
+              <option value="baru">Baru</option>
+              <option value="diproses">Diproses</option>
+              <option value="selesai">Selesai</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="compNote">Catatan Tindak Lanjut</label>
+            <textarea
+              class="textarea"
+              id="compNote"
+              rows="3"
+              placeholder="Tulis hasil perbaikan atau jadwal teknisi..."
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <a
+            class="btn btn-soft"
+            id="waLink"
+            target="_blank"
+            rel="noopener"
+            href="#"
+            >Kirim Info WA</a
+          >
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="detailModal"
+          >
+            Tutup
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Zoom Foto Lampiran -->
+    <div class="modal-backdrop" id="zoomModal" style="z-index: 1200">
+      <div class="modal" style="max-width: 740px">
+        <div class="modal-head">
+          <div>
+            <h3 id="zoomTitle">Pratinjau Foto Keluhan</h3>
+            <p
+              id="zoomMeta"
+              style="font-size: 12px; color: var(--text-muted); margin-top: 2px"
+            ></p>
+          </div>
+          <button type="button" class="modal-close" data-close="zoomModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <img id="zoomImg" class="lightbox-img" alt="Foto lampiran keluhan" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="zoomModal">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script>
+      requireAuth("pengelola");
+      renderShell("pengaduan", "Pengaduan & Keluhan Fasilitas");
+
+      let filter = "semua";
+      const detailModal = document.getElementById("detailModal");
+      const zoomModal = document.getElementById("zoomModal");
+      const kategoriFilter = document.getElementById("kategoriFilter");
+      const searchInput = document.getElementById("searchInput");
+
+      function isValidImgDataUrl(url) {
+        return /^data:image\/(jpeg|png|webp);base64,/i.test(String(url || ""));
+      }
+
+      function complaintNum(id) {
+        const n = parseInt(String(id || "").replace(/\D/g, ""), 10);
+        return isNaN(n) ? 0 : n;
+      }
+
+      function openZoom(src, title, meta) {
+        if (!isValidImgDataUrl(src)) return;
+        document.getElementById("zoomTitle").textContent =
+          title || "Pratinjau Foto Keluhan";
+        document.getElementById("zoomMeta").textContent = meta || "";
+        document.getElementById("zoomImg").src = src;
+        zoomModal.classList.add("open");
+      }
+
+      function render() {
+        const db = getDB();
+        const total = db.complaints.length;
+        const baru = db.complaints.filter((c) => c.status === "baru").length;
+        const diproses = db.complaints.filter(
+          (c) => c.status === "diproses",
+        ).length;
+        const selesai = db.complaints.filter(
+          (c) => c.status === "selesai",
+        ).length;
+
+        document.getElementById("compTabs").innerHTML = `
+        <button type="button" class="tab-pill ${filter === "semua" ? "active" : ""}" data-f="semua">Semua (${total})</button>
+        <button type="button" class="tab-pill ${filter === "baru" ? "active" : ""}" data-f="baru">Baru (${baru})</button>
+        <button type="button" class="tab-pill ${filter === "diproses" ? "active" : ""}" data-f="diproses">Diproses (${diproses})</button>
+        <button type="button" class="tab-pill ${filter === "selesai" ? "active" : ""}" data-f="selesai">Selesai (${selesai})</button>
+      `;
+
+        const kat = kategoriFilter.value;
+        const q = searchInput.value.trim().toLowerCase();
+
+        const list = db.complaints
+          .filter((c) => filter === "semua" || c.status === filter)
+          .filter((c) => !kat || (c.kategori || "") === kat)
+          .filter((c) => {
+            if (!q) return true;
+            const res = db.residents.find((r) => r.id === c.residentId);
+            const hay =
+              `${c.id} ${c.judul} ${c.deskripsi} ${c.kategori || ""} ${res?.nama || ""} ${res?.roomId || ""}`.toLowerCase();
+            return hay.includes(q);
+          })
+          .sort(
+            (a, b) =>
+              (b.tanggal || "").localeCompare(a.tanggal || "") ||
+              complaintNum(b.id) - complaintNum(a.id),
+          );
+
+        const wrap = document.getElementById("complaintList");
+        if (!list.length) {
+          wrap.innerHTML =
+            '<div class="empty-state">Tidak ada pengaduan yang sesuai dengan filter.</div>';
+          return;
+        }
+
+        wrap.innerHTML = list
+          .map((c) => {
+            const res = db.residents.find((r) => r.id === c.residentId);
+            const hasImg = isValidImgDataUrl(c.lampiranDataUrl);
+            let quickBtn = "";
+            if (c.status === "baru") {
+              quickBtn = `<button type="button" class="btn btn-primary btn-sm" data-status-id="${escapeHtml(c.id)}" data-next-status="diproses">Tandai Diproses</button>`;
+            } else if (c.status === "diproses") {
+              quickBtn = `<button type="button" class="btn btn-primary btn-sm" data-status-id="${escapeHtml(c.id)}" data-next-status="selesai">Tandai Selesai</button>`;
+            }
+
+            return `
+          <div class="complaint-card">
+            <div class="complaint-main">
+              <h3>${escapeHtml(c.id)} &bull; Kamar ${escapeHtml(res?.roomId || "-")} (${escapeHtml(res?.nama || "-")}) — ${escapeHtml(c.judul)}</h3>
+              <p>${escapeHtml(c.deskripsi)}</p>
+              <div class="comp-meta-row">
+                <span class="kat-pill">${escapeHtml(c.kategori || "Umum")}</span>
+                <span>${formatTanggal(c.tanggal)}</span>
+                ${c.lampiran ? `<span class="photo-pill">${hasImg ? "Ada Foto" : "Ada Lampiran"}</span>` : ""}
+              </div>
+              ${c.catatan ? `<div class="note-mini"><strong>Tindak lanjut:</strong> ${escapeHtml(c.catatan)}</div>` : ""}
+            </div>
+            <div class="complaint-right">
+              ${statusBadgeComplaint(c.status)}
+              <div class="actions">
+                <button type="button" class="btn btn-outline btn-sm" data-detail-id="${escapeHtml(c.id)}">Detail</button>
+                ${quickBtn}
+              </div>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      function openDetail(id) {
+        const db = getDB();
+        const c = db.complaints.find((item) => item.id === id);
+        if (!c) return;
+        const res = db.residents.find((r) => r.id === c.residentId);
+        const hasImg = isValidImgDataUrl(c.lampiranDataUrl);
+
+        document.getElementById("compId").value = c.id;
+        document.getElementById("modalTitle").textContent =
+          `${c.id} — ${c.judul}`;
+        document.getElementById("modalSub").textContent =
+          `Kamar ${res?.roomId || "-"} • ${res?.nama || "-"} • ${c.kategori || "Umum"} • ${formatTanggal(c.tanggal)}`;
+        document.getElementById("compDesc").textContent = c.deskripsi;
+        document.getElementById("compStatus").value = c.status;
+        document.getElementById("compNote").value = c.catatan || "";
+
+        const attachArea = document.getElementById("compAttachArea");
+        if (c.lampiran || hasImg) {
+          const isPdf =
+            /\.pdf$/i.test(c.lampiran || "") ||
+            c.lampiranTipe === "application/pdf";
+          attachArea.innerHTML = `
+          <div class="comp-attach-box">
+            <div class="comp-attach-head">
+              <span><strong>Lampiran:</strong> ${escapeHtml(c.lampiran || "foto-keluhan")}${c.lampiranUkuran ? " (" + escapeHtml(c.lampiranUkuran) + ")" : ""}</span>
+              ${hasImg ? '<button type="button" class="btn btn-outline btn-sm" id="detailZoomBtn">Perbesar</button>' : ""}
+            </div>
+            ${
+              hasImg
+                ? `<img src="${c.lampiranDataUrl}" alt="Foto keluhan" class="preview-thumb" id="detailAttachImg">`
+                : `<span style="font-size:12px;color:var(--text-muted);">${isPdf ? "File PDF belum dapat dipratinjau di mode demo lokal." : "Belum ada file gambar asli tersimpan pada laporan ini."}</span>`
+            }
+          </div>
+        `;
+          if (hasImg) {
+            const trigger = () =>
+              openZoom(
+                c.lampiranDataUrl,
+                `${c.id} — ${c.judul}`,
+                c.lampiran || "",
+              );
+            document
+              .getElementById("detailAttachImg")
+              .addEventListener("click", trigger);
+            document
+              .getElementById("detailZoomBtn")
+              .addEventListener("click", trigger);
+          }
+        } else {
+          attachArea.innerHTML = "";
+        }
+
+        const wa = document.getElementById("waLink");
+        const waMsg = `Halo ${res?.nama || ""}, update laporan ${c.id} (${c.judul}): status saat ini ${c.status}. ${c.catatan || ""}`;
+        wa.href = res?.hp ? getWaUrl(res.hp, waMsg) : "#";
+        wa.style.display = res?.hp ? "inline-flex" : "none";
+        detailModal.classList.add("open");
+      }
+
+      document.getElementById("compTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-f]");
+        if (!btn) return;
+        filter = btn.dataset.f;
+        render();
+      });
+
+      document
+        .getElementById("complaintList")
+        .addEventListener("click", (e) => {
+          const statusBtn = e.target.closest("[data-status-id]");
+          if (statusBtn) {
+            const db = getDB();
+            const item = db.complaints.find(
+              (c) => c.id === statusBtn.dataset.statusId,
+            );
+            if (!item) return;
+            item.status = statusBtn.dataset.nextStatus;
+            if (!saveDB(db)) return;
+            showToast(`Status ${item.id} diubah menjadi ${item.status}.`);
+            render();
+            return;
+          }
+          const detailBtn = e.target.closest("[data-detail-id]");
+          if (detailBtn) openDetail(detailBtn.dataset.detailId);
+        });
+
+      document.getElementById("detailForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        const c = db.complaints.find(
+          (item) => item.id === document.getElementById("compId").value,
+        );
+        if (!c) return;
+        c.status = document.getElementById("compStatus").value;
+        c.catatan = document.getElementById("compNote").value.trim();
+        if (!saveDB(db)) return;
+        detailModal.classList.remove("open");
+        showToast("Perubahan pengaduan disimpan.");
+        render();
+      });
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          document.getElementById(btn.dataset.close).classList.remove("open"),
+        );
+      });
+      [detailModal, zoomModal].forEach((el) => {
+        el.addEventListener("click", (e) => {
+          if (e.target === el) el.classList.remove("open");
+        });
+      });
+
+      kategoriFilter.addEventListener("change", render);
+      searchInput.addEventListener("input", render);
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ketersediaan Kamar — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/portal.css" />
+    <style>
+      .hero-actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+      .room-btn-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+      }
+      .info-section {
+        margin-top: 28px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .rules-list {
+        margin: 0;
+        padding-left: 18px;
+        display: grid;
+        gap: 8px;
+        font-size: 13.5px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+      }
+      .policy-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-default);
+      }
+      .policy-item {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-default);
+        border-radius: 9px;
+        padding: 10px 12px;
+      }
+      .policy-item small {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .policy-item strong {
+        display: block;
+        font-size: 13px;
+        color: var(--text-primary);
+        margin-top: 3px;
+      }
+      .contact-kv {
+        display: grid;
+        gap: 10px;
+        font-size: 13.5px;
+      }
+      .contact-kv small {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .contact-kv strong {
+        display: block;
+        color: var(--text-primary);
+        margin-top: 2px;
+      }
+      .contact-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+      }
+      .booking-done {
+        text-align: center;
+        padding: 12px 4px;
+        display: grid;
+        gap: 12px;
+      }
+      .booking-code {
+        display: inline-block;
+        margin: 0 auto;
+        padding: 6px 16px;
+        border-radius: 999px;
+        background: var(--brand-primary-light);
+        border: 1px solid var(--brand-primary-border);
+        color: var(--brand-dark);
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+      .booking-summary {
+        text-align: left;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 13px;
+        display: grid;
+        gap: 5px;
+        color: var(--text-secondary);
+      }
+      @media screen and (max-width: 960px) {
+        .info-section {
+          grid-template-columns: 1fr;
+        }
+        .policy-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="public-nav">
+      <div class="public-nav-inner">
+        <a href="kamar-publik.html" class="public-brand">
+          <div class="sidebar-logo" id="brandInitials">KZ</div>
+          <div>
+            <strong id="brandName">Kost Zamrud</strong
+            ><span>Info Kamar Publik</span>
+          </div>
+        </a>
+        <div class="public-nav-actions">
+          <a
+            id="waTopBtn"
+            class="btn btn-soft btn-sm"
+            target="_blank"
+            rel="noopener"
+            href="#"
+            >Hubungi Pengelola (WA)</a
+          >
+          <a href="login.html" class="btn btn-primary btn-sm"
+            >Login Penghuni / Admin</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="public-wrap">
+      <section class="public-hero">
+        <span class="public-hero-pill" id="vacantPill"
+          >Memuat ketersediaan...</span
+        >
+        <h1 id="heroTitle">Ketersediaan Kamar Kost Zamrud</h1>
+        <p id="heroSub">
+          Hunian nyaman, aman 24 jam, WiFi cepat, dan akses mudah dekat kampus
+          &amp; pusat kota. Cek kamar kosong tanpa perlu login.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" id="heroBookBtn">
+            Ajukan Survei / Booking
+          </button>
+          <a href="#infoKost" class="btn btn-outline"
+            >Peraturan &amp; Lokasi Kost</a
+          >
+        </div>
+      </section>
+
+      <div class="filter-bar">
+        <div class="tab-group" id="statusTabs">
+          <button type="button" class="tab-pill active" data-f="semua">
+            Semua Kamar
+          </button>
+          <button type="button" class="tab-pill" data-f="kosong">Kosong</button>
+          <button type="button" class="tab-pill" data-f="terisi">Terisi</button>
+          <button type="button" class="tab-pill" data-f="perbaikan">
+            Perbaikan
+          </button>
+        </div>
+        <div class="toolbar">
+          <input
+            class="input"
+            type="search"
+            id="searchRoom"
+            placeholder="Cari nomor / fasilitas..."
+            style="width: 190px"
+          />
+          <select class="select" id="filterLantai" style="width: auto">
+            <option value="">Semua Lantai</option>
+            <option value="1">Lantai 1</option>
+            <option value="2">Lantai 2</option>
+          </select>
+          <select class="select" id="filterTipe" style="width: auto">
+            <option value="">Semua Tipe</option>
+            <option value="VIP AC">VIP AC</option>
+            <option value="Standar">Standar</option>
+          </select>
+        </div>
+      </div>
+
+      <section class="public-rooms-grid" id="roomsGrid"></section>
+
+      <!-- Peraturan, Ketentuan & Lokasi Kost -->
+      <section class="info-section" id="infoKost">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Peraturan &amp; Ketentuan Kost</h2>
+              <p>
+                Informasi resmi yang diperbarui langsung dari Pengaturan
+                Pengelola.
+              </p>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="rules-list" id="rulesList"></ul>
+            <div class="policy-grid">
+              <div class="policy-item">
+                <small>Jam Malam</small>
+                <strong id="policyJamMalam">-</strong>
+              </div>
+              <div class="policy-item">
+                <small>Jatuh Tempo Sewa</small>
+                <strong id="policyJatuhTempo">-</strong>
+              </div>
+              <div class="policy-item">
+                <small>Denda Keterlambatan</small>
+                <strong id="policyDenda">-</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Lokasi &amp; Kontak Pengelola</h2>
+              <p>Hubungi kami atau jadwalkan kunjungan survei langsung.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="contact-kv">
+              <div>
+                <small>Alamat Lengkap</small>
+                <strong id="infoAlamat">-</strong>
+              </div>
+              <div>
+                <small>Pengelola</small>
+                <strong id="infoPengelola">-</strong>
+              </div>
+              <div>
+                <small>WhatsApp Resmi</small>
+                <strong id="infoWa">-</strong>
+              </div>
+            </div>
+            <div class="contact-actions">
+              <a
+                id="mapsBtn"
+                class="btn btn-outline btn-sm"
+                target="_blank"
+                rel="noopener"
+                href="#"
+                style="display: none"
+                >Buka Google Maps</a
+              >
+              <a
+                id="waInfoBtn"
+                class="btn btn-soft btn-sm"
+                target="_blank"
+                rel="noopener"
+                href="#"
+                >Chat WhatsApp</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="public-footer" id="publicFooter">
+        &copy; 2026 Kost Zamrud &bull; Data ketersediaan diperbarui langsung
+        dari sistem pengelolaan.
+      </footer>
+    </main>
+
+    <!-- Modal Pengajuan Survei / Booking -->
+    <div class="modal-backdrop" id="bookingModal">
+      <div class="modal" style="max-width: 520px">
+        <div class="modal-head">
+          <div>
+            <h3 id="bookingModalTitle">Ajukan Survei / Booking Kamar</h3>
+            <p>
+              Permintaan akan langsung masuk ke panel Survei &amp; Booking
+              pengelola.
+            </p>
+          </div>
+          <button type="button" class="modal-close" data-close="bookingModal">
+            &times;
+          </button>
+        </div>
+
+        <form id="bookingForm">
+          <div class="modal-body">
+            <div
+              id="noVacantMsg"
+              style="
+                display: none;
+                padding: 12px;
+                border-radius: 8px;
+                background: var(--danger-bg);
+                color: var(--danger-text);
+                font-size: 13px;
+                margin-bottom: 12px;
+              "
+            >
+              Saat ini belum ada kamar kosong. Silakan hubungi pengelola via
+              WhatsApp untuk masuk daftar tunggu.
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="bRoomId">Pilih Kamar Kosong</label>
+                <select class="select" id="bRoomId" required></select>
+              </div>
+              <div class="form-group">
+                <label for="bJenis">Jenis Pengajuan</label>
+                <select class="select" id="bJenis" required>
+                  <option value="Survei">Survei Lokasi</option>
+                  <option value="Booking">Booking Kamar</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="bNama">Nama Lengkap</label>
+                <input
+                  class="input"
+                  id="bNama"
+                  required
+                  placeholder="Contoh: Rendra Saputra"
+                />
+              </div>
+              <div class="form-group">
+                <label for="bHp">No. WhatsApp Aktif</label>
+                <input
+                  class="input"
+                  id="bHp"
+                  required
+                  placeholder="0812xxxxxxxx"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="bTglRencana">Rencana Tanggal Survei / Masuk</label>
+              <input class="input" type="date" id="bTglRencana" required />
+            </div>
+
+            <div class="form-group">
+              <label for="bCatatan">Catatan Tambahan (Opsional)</label>
+              <textarea
+                class="textarea"
+                id="bCatatan"
+                rows="3"
+                placeholder="Contoh: Ingin survei pukul 14.00 WIB, atau rencana masuk awal bulan depan..."
+              ></textarea>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button
+              type="button"
+              class="btn btn-outline"
+              data-close="bookingModal"
+            >
+              Batal
+            </button>
+            <button type="submit" class="btn btn-primary" id="bookingSubmitBtn">
+              Kirim Pengajuan
+            </button>
+          </div>
+        </form>
+
+        <div id="bookingSuccess" style="display: none">
+          <div class="modal-body">
+            <div class="booking-done">
+              <div class="booking-code" id="doneCode">#BKG-000</div>
+              <h4 style="font-size: 16px; color: var(--text-primary)">
+                Pengajuan Berhasil Dikirim
+              </h4>
+              <p style="font-size: 13px; color: var(--text-muted)">
+                Simpan kode pengajuan Anda. Pengelola akan segera menghubungi
+                via WhatsApp untuk konfirmasi jadwal.
+              </p>
+              <div class="booking-summary" id="doneSummary"></div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <a
+              id="doneWaBtn"
+              class="btn btn-soft"
+              target="_blank"
+              rel="noopener"
+              href="#"
+              >Konfirmasi via WA</a
+            >
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-close="bookingModal"
+            >
+              Selesai
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/portal.js"></script>
+    <script>
+      let statusFilter = "semua";
+      const bookingModal = document.getElementById("bookingModal");
+      const bookingForm = document.getElementById("bookingForm");
+      const bookingSuccess = document.getElementById("bookingSuccess");
+
+      function renderSettingsInfo(settings) {
+        document.title = `Ketersediaan Kamar — ${settings.nama}`;
+        document.getElementById("brandInitials").textContent = getInitials(
+          settings.nama,
+        );
+        document.getElementById("brandName").textContent = settings.nama;
+        document.getElementById("heroTitle").textContent =
+          `Ketersediaan Kamar ${settings.nama}`;
+        document.getElementById("publicFooter").textContent =
+          `© ${new Date().getFullYear()} ${settings.nama} • Data ketersediaan diperbarui langsung dari sistem pengelolaan.`;
+
+        const defaultWaMsg = `Halo ${settings.namaPengelola}, saya ingin menanyakan info kamar kosong di ${settings.nama}.`;
+        const waHref = getWaUrl(settings.waPengelola, defaultWaMsg);
+        document.getElementById("waTopBtn").href = waHref;
+        document.getElementById("waInfoBtn").href = waHref;
+
+        const rules = String(settings.aturan || "")
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        const rulesList = document.getElementById("rulesList");
+        rulesList.innerHTML = rules.length
+          ? rules.map((line) => `<li>${escapeHtml(line)}</li>`).join("")
+          : "<li>Belum ada peraturan tambahan yang dicantumkan.</li>";
+
+        document.getElementById("policyJamMalam").textContent =
+          settings.jamMalam || "-";
+        document.getElementById("policyJatuhTempo").textContent =
+          `Tanggal ${settings.jatuhTempoHari || 10} tiap bulan`;
+        document.getElementById("policyDenda").textContent =
+          Number(settings.dendaTerlambat || 0) > 0
+            ? formatRupiah(settings.dendaTerlambat)
+            : "Tidak ada denda";
+
+        document.getElementById("infoAlamat").textContent =
+          settings.alamat || "-";
+        document.getElementById("infoPengelola").textContent =
+          settings.namaPengelola || "-";
+        document.getElementById("infoWa").textContent =
+          settings.waPengelola || "-";
+
+        const mapsHref = safeHref(settings.mapsUrl);
+        const mapsBtn = document.getElementById("mapsBtn");
+        if (mapsHref) {
+          mapsBtn.href = mapsHref;
+          mapsBtn.style.display = "inline-flex";
+        } else {
+          mapsBtn.style.display = "none";
+        }
+      }
+
+      function render() {
+        const db = getDB();
+        const settings = getSettings(db);
+        renderSettingsInfo(settings);
+
+        const tipe = document.getElementById("filterTipe").value;
+        const lantai = document.getElementById("filterLantai").value;
+        const q = document
+          .getElementById("searchRoom")
+          .value.trim()
+          .toLowerCase();
+        const vacantCount = db.rooms.filter(
+          (r) => r.status === "kosong",
+        ).length;
+
+        document.getElementById("vacantPill").textContent =
+          `${vacantCount} Kamar Tersedia Saat Ini`;
+
+        const order = { kosong: 0, perbaikan: 1, terisi: 2 };
+        const list = db.rooms
+          .filter((r) => statusFilter === "semua" || r.status === statusFilter)
+          .filter((r) => !tipe || r.tipe === tipe)
+          .filter((r) => !lantai || String(r.lantai) === lantai)
+          .filter(
+            (r) =>
+              !q ||
+              `${r.nomor} ${r.tipe} ${r.fasilitas}`.toLowerCase().includes(q),
+          )
+          .sort(
+            (a, b) =>
+              (order[a.status] ?? 9) - (order[b.status] ?? 9) ||
+              a.nomor.localeCompare(b.nomor),
+          );
+
+        const grid = document.getElementById("roomsGrid");
+        if (!list.length) {
+          grid.innerHTML =
+            '<div class="card empty-state" style="grid-column:1/-1;">Tidak ada kamar sesuai filter.</div>';
+          return;
+        }
+
+        grid.innerHTML = list
+          .map((r) => {
+            const isVacant = r.status === "kosong";
+            const isRepair = r.status === "perbaikan";
+            const waMsg = `Halo ${settings.namaPengelola}, saya tertarik tanya / booking Kamar ${r.nomor} (${r.tipe}, ${formatRupiah(r.harga)}/bln) di ${settings.nama}.`;
+            const actionBtn = isVacant
+              ? `<div class="room-btn-row">
+               <button type="button" class="btn btn-primary" data-book-room="${escapeHtml(r.id)}">Survei / Booking</button>
+               <a class="btn btn-soft" target="_blank" rel="noopener" href="${getWaUrl(settings.waPengelola, waMsg)}">WA</a>
+             </div>`
+              : `<button type="button" class="btn btn-disabled w-full" disabled>${isRepair ? "Sedang Perbaikan" : "Sudah Terisi"}</button>`;
+
+            return `
+          <article class="public-room-card ${isVacant ? "" : "terisi"}">
+            <div class="room-card-top">
+              <div>
+                <h3>Kamar ${escapeHtml(r.nomor)}</h3>
+                <div class="public-room-type">Tipe ${escapeHtml(r.tipe)} &bull; Lantai ${r.lantai}</div>
+              </div>
+              ${statusBadgeRoom(r.status)}
+            </div>
+            <div class="public-room-price">${formatRupiah(r.harga)}<small>/bln</small></div>
+            <div class="public-room-fasilitas">${escapeHtml(r.fasilitas)}</div>
+            ${actionBtn}
+          </article>
+        `;
+          })
+          .join("");
+      }
+
+      function openBookingModal(preselectRoomId = "") {
+        const db = getDB();
+        const vacantRooms = db.rooms
+          .filter((r) => r.status === "kosong")
+          .sort((a, b) => a.nomor.localeCompare(b.nomor));
+
+        bookingForm.reset();
+        bookingForm.style.display = "block";
+        bookingSuccess.style.display = "none";
+        document.getElementById("bookingModalTitle").textContent =
+          "Ajukan Survei / Booking Kamar";
+        document.getElementById("bTglRencana").value = todayISO();
+        document.getElementById("bTglRencana").min = todayISO();
+
+        const sel = document.getElementById("bRoomId");
+        const noVacant = document.getElementById("noVacantMsg");
+        const submitBtn = document.getElementById("bookingSubmitBtn");
+
+        if (!vacantRooms.length) {
+          sel.innerHTML = '<option value="">Tidak ada kamar kosong</option>';
+          sel.disabled = true;
+          submitBtn.disabled = true;
+          noVacant.style.display = "block";
+        } else {
+          sel.disabled = false;
+          submitBtn.disabled = false;
+          noVacant.style.display = "none";
+          sel.innerHTML = vacantRooms
+            .map(
+              (r) =>
+                `<option value="${escapeHtml(r.id)}" ${r.id === preselectRoomId ? "selected" : ""}>Kamar ${escapeHtml(r.nomor)} — ${escapeHtml(r.tipe)} (${formatRupiah(r.harga)}/bln)</option>`,
+            )
+            .join("");
+        }
+
+        bookingModal.classList.add("open");
+      }
+
+      bookingForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        const settings = getSettings(db);
+        const roomId = document.getElementById("bRoomId").value;
+        const room = db.rooms.find(
+          (r) => r.id === roomId && r.status === "kosong",
+        );
+        if (!room)
+          return showToast(
+            "Kamar sudah tidak tersedia, silakan pilih kamar lain.",
+            "error",
+          );
+
+        const record = {
+          id: genBookingId(db),
+          nama: document.getElementById("bNama").value.trim(),
+          hp: document.getElementById("bHp").value.trim(),
+          roomId: room.id,
+          jenis: document.getElementById("bJenis").value,
+          tglRencana:
+            document.getElementById("bTglRencana").value || todayISO(),
+          catatan: document.getElementById("bCatatan").value.trim(),
+          status: "menunggu",
+          createdAt: todayISO(),
+        };
+
+        db.bookings.unshift(record);
+        if (!saveDB(db)) return;
+
+        document.getElementById("bookingModalTitle").textContent =
+          "Konfirmasi Pengajuan";
+        document.getElementById("doneCode").textContent = record.id;
+        document.getElementById("doneSummary").innerHTML = `
+        <div><strong>Nama:</strong> ${escapeHtml(record.nama)} (${escapeHtml(record.hp)})</div>
+        <div><strong>Kamar:</strong> Kamar ${escapeHtml(room.nomor)} (${escapeHtml(room.tipe)} — ${formatRupiah(room.harga)}/bln)</div>
+        <div><strong>Jenis:</strong> ${escapeHtml(record.jenis)}</div>
+        <div><strong>Rencana Tanggal:</strong> ${formatTanggal(record.tglRencana)}</div>
+        ${record.catatan ? `<div><strong>Catatan:</strong> ${escapeHtml(record.catatan)}</div>` : ""}
+      `;
+        const waConfirm = `Halo ${settings.namaPengelola}, saya ${record.nama} baru saja mengajukan ${record.jenis} untuk Kamar ${room.nomor} (${settings.nama}) melalui web dengan kode ${record.id}, rencana tanggal ${formatTanggal(record.tglRencana)}.${record.catatan ? " Catatan: " + record.catatan : ""}`;
+        document.getElementById("doneWaBtn").href = getWaUrl(
+          settings.waPengelola,
+          waConfirm,
+        );
+
+        bookingForm.style.display = "none";
+        bookingSuccess.style.display = "block";
+        showToast(`Pengajuan ${record.id} berhasil dikirim.`);
+      });
+
+      document
+        .getElementById("heroBookBtn")
+        .addEventListener("click", () => openBookingModal());
+      document.getElementById("roomsGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-book-room]");
+        if (btn) openBookingModal(btn.dataset.bookRoom);
+      });
+
+      document.querySelectorAll("#statusTabs .tab-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll("#statusTabs .tab-pill")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          statusFilter = btn.dataset.f;
+          render();
+        });
+      });
+
+      document.getElementById("filterTipe").addEventListener("change", render);
+      document
+        .getElementById("filterLantai")
+        .addEventListener("change", render);
+      document.getElementById("searchRoom").addEventListener("input", render);
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          document.getElementById(btn.dataset.close).classList.remove("open"),
+        );
+      });
+      bookingModal.addEventListener("click", (e) => {
+        if (e.target === bookingModal) bookingModal.classList.remove("open");
+      });
+
+      render();
+    </script>
+  </body>
+</html>

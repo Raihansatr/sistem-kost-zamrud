@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Survei &amp; Booking — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <div class="filter-bar">
+            <div class="tab-group" id="bookingTabs"></div>
+            <button class="btn btn-primary btn-sm" id="addBookingBtn"></button>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID &amp; Calon Penghuni</th>
+                    <th>Jenis</th>
+                    <th>Kamar Tujuan</th>
+                    <th>Rencana Tanggal</th>
+                    <th>Catatan</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal Tambah Catatan Booking Manual -->
+    <div class="modal-backdrop" id="addModal">
+      <form class="modal" id="addForm">
+        <div class="modal-head">
+          <div>
+            <h3>Catat Permintaan Survei / Booking</h3>
+            <p>
+              Untuk calon penghuni yang menghubungi via WA atau datang langsung.
+            </p>
+          </div>
+          <button type="button" class="modal-close" data-close="addModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="bNama">Nama Lengkap</label
+              ><input class="input" id="bNama" required />
+            </div>
+            <div class="form-group">
+              <label for="bHp">No. WhatsApp</label
+              ><input
+                class="input"
+                id="bHp"
+                required
+                placeholder="0812xxxxxxxx"
+              />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="bRoom">Kamar Tujuan</label
+              ><select class="select" id="bRoom" required></select>
+            </div>
+            <div class="form-group">
+              <label for="bJenis">Jenis Permintaan</label
+              ><select class="select" id="bJenis">
+                <option value="Booking">Booking</option>
+                <option value="Survei">Survei</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="bTgl">Tanggal Rencana</label
+            ><input class="input" type="date" id="bTgl" required />
+          </div>
+          <div class="form-group">
+            <label for="bNote">Catatan</label
+            ><textarea
+              class="textarea"
+              id="bNote"
+              rows="2"
+              placeholder="Jam survei, rencana masuk, atau permintaan khusus..."
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="addModal">
+            Batal
+          </button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Konversi jadi Penghuni Aktif -->
+    <div class="modal-backdrop" id="convertModal">
+      <form class="modal" id="convertForm">
+        <div class="modal-head">
+          <div>
+            <h3>Terima &amp; Jadikan Penghuni Aktif</h3>
+            <p>
+              Otomatis mengubah status kamar jadi Terisi dan membuat akun portal
+              penghuni.
+            </p>
+          </div>
+          <button type="button" class="modal-close" data-close="convertModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="cBookingId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="cNama">Nama Penghuni</label
+              ><input class="input" id="cNama" required />
+            </div>
+            <div class="form-group">
+              <label for="cHp">No. WhatsApp</label
+              ><input class="input" id="cHp" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="cRoom">Pilih Kamar Kosong</label
+            ><select class="select" id="cRoom" required></select>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="cTglMasuk">Tanggal Masuk</label
+              ><input class="input" type="date" id="cTglMasuk" required />
+            </div>
+            <div class="form-group">
+              <label for="cDeposit">Uang Deposit (Rp)</label
+              ><input
+                class="input"
+                type="number"
+                min="0"
+                id="cDeposit"
+                value="500000"
+              />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="cEmail">Email Login Penghuni</label
+              ><input class="input" type="email" id="cEmail" required />
+            </div>
+            <div class="form-group">
+              <label for="cPass">Kata Sandi Awal</label
+              ><input class="input" id="cPass" value="password123" required />
+            </div>
+          </div>
+          <label class="check-label" style="font-size: 13px">
+            <input type="checkbox" id="cCreateBill" checked />
+            Sekalian terbitkan tagihan perdana periode aktif
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="convertModal"
+          >
+            Batal
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Simpan &amp; Tempatkan Kamar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script>
+      requireAuth("pengelola");
+      renderShell("booking", "Survei & Booking Masuk");
+      document.getElementById("addBookingBtn").innerHTML =
+        `${KZ_ICONS.plus} Catat Booking`;
+
+      let activeTab = "semua";
+
+      function render() {
+        const db = getDB();
+        const all = db.bookings || [];
+        const counts = {
+          semua: all.length,
+          menunggu: all.filter((b) => b.status === "menunggu").length,
+          dijadwalkan: all.filter((b) => b.status === "dijadwalkan").length,
+          diterima: all.filter((b) => b.status === "diterima").length,
+          ditolak: all.filter((b) => b.status === "ditolak").length,
+        };
+
+        const labels = {
+          semua: "Semua",
+          menunggu: "Menunggu",
+          dijadwalkan: "Dijadwalkan",
+          diterima: "Diterima",
+          ditolak: "Ditolak",
+        };
+        document.getElementById("bookingTabs").innerHTML = Object.keys(labels)
+          .map(
+            (k) =>
+              `<button class="tab-pill ${activeTab === k ? "active" : ""}" data-tab="${k}">${labels[k]} (${counts[k]})</button>`,
+          )
+          .join("");
+        document.querySelectorAll("#bookingTabs .tab-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeTab = btn.dataset.tab;
+            render();
+          });
+        });
+
+        const list = all.filter(
+          (b) => activeTab === "semua" || b.status === activeTab,
+        );
+        const tbody = document.getElementById("bookingBody");
+        if (!list.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="empty-state">Tidak ada permintaan pada status ini.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list
+          .map((b) => {
+            const room = db.rooms.find((r) => r.id === b.roomId);
+            const roomBadge = room ? statusBadgeRoom(room.status) : "";
+            const settings = getSettings(db);
+            const waMsg = `Halo ${b.nama}, terkait permintaan ${b.jenis} Kamar ${b.roomId} di ${settings.nama} (${formatTanggal(b.tglRencana)}), mohon konfirmasinya ya. Terima kasih.`;
+            return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(b.nama)}</strong><br>
+              <small style="color:var(--text-muted)">${escapeHtml(b.id)} &bull; ${escapeHtml(b.hp)}</small>
+            </td>
+            <td><span class="badge badge-gray">${escapeHtml(b.jenis)}</span></td>
+            <td><strong>${escapeHtml(b.roomId)}</strong><br>${roomBadge}</td>
+            <td>${formatTanggal(b.tglRencana)}</td>
+            <td class="booking-note">${escapeHtml(b.catatan || "-")}</td>
+            <td>${statusBadgeBooking(b.status)}</td>
+            <td>
+              <div class="actions">
+                ${b.status === "menunggu" ? `<button class="btn btn-outline btn-sm" onclick="setBookingStatus('${escapeHtml(b.id)}', 'dijadwalkan')">Jadwalkan</button>` : ""}
+                ${b.status === "menunggu" || b.status === "dijadwalkan" ? `<button class="btn btn-primary btn-sm" onclick="openConvert('${escapeHtml(b.id)}')">Jadikan Penghuni</button>` : ""}
+                ${b.status === "menunggu" || b.status === "dijadwalkan" ? `<button class="btn btn-danger btn-sm" onclick="setBookingStatus('${escapeHtml(b.id)}', 'ditolak')">Tolak</button>` : ""}
+                <a class="btn btn-soft btn-sm" target="_blank" rel="noopener" href="${getWaUrl(b.hp, waMsg)}">WA</a>
+                <button class="btn btn-outline btn-sm" onclick="deleteBooking('${escapeHtml(b.id)}')" title="Hapus">${KZ_ICONS.trash}</button>
+              </div>
+            </td>
+          </tr>
+        `;
+          })
+          .join("");
+      }
+
+      window.setBookingStatus = (id, status) => {
+        const db = getDB();
+        const b = db.bookings.find((item) => item.id === id);
+        if (!b) return;
+        b.status = status;
+        saveDB(db);
+        showToast(`Status ${id} diubah menjadi ${status}.`);
+        render();
+      };
+
+      window.deleteBooking = (id) => {
+        if (!confirm(`Hapus catatan ${id}?`)) return;
+        const db = getDB();
+        db.bookings = db.bookings.filter((b) => b.id !== id);
+        saveDB(db);
+        showToast("Catatan booking dihapus.");
+        render();
+      };
+
+      window.openConvert = (id) => {
+        const db = getDB();
+        const b = db.bookings.find((item) => item.id === id);
+        if (!b) return;
+        const vacant = db.rooms.filter((r) => r.status === "kosong");
+        if (!vacant.length)
+          return showToast(
+            "Tidak ada kamar kosong tersedia saat ini.",
+            "error",
+          );
+
+        document.getElementById("cBookingId").value = b.id;
+        document.getElementById("cNama").value = b.nama;
+        document.getElementById("cHp").value = b.hp;
+        document.getElementById("cTglMasuk").value = b.tglRencana || todayISO();
+        const slug =
+          b.nama
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "")
+            .slice(0, 12) || "penghuni";
+        document.getElementById("cEmail").value = `${slug}@kostzamrud.id`;
+
+        const sel = document.getElementById("cRoom");
+        sel.innerHTML = vacant
+          .map(
+            (r) =>
+              `<option value="${escapeHtml(r.id)}" ${r.id === b.roomId ? "selected" : ""}>${escapeHtml(r.nomor)} (${escapeHtml(r.tipe)} - ${formatRupiah(r.harga)})</option>`,
+          )
+          .join("");
+        document.getElementById("convertModal").classList.add("open");
+      };
+
+      document.getElementById("addBookingBtn").addEventListener("click", () => {
+        const db = getDB();
+        document.getElementById("addForm").reset();
+        document.getElementById("bTgl").value = todayISO();
+        const vacant = db.rooms.filter((r) => r.status === "kosong");
+        document.getElementById("bRoom").innerHTML = (
+          vacant.length ? vacant : db.rooms
+        )
+          .map(
+            (r) =>
+              `<option value="${escapeHtml(r.id)}">${escapeHtml(r.nomor)} (${escapeHtml(r.tipe)})</option>`,
+          )
+          .join("");
+        document.getElementById("addModal").classList.add("open");
+      });
+
+      document.getElementById("addForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        db.bookings.unshift({
+          id: genBookingId(db),
+          nama: document.getElementById("bNama").value.trim(),
+          hp: document.getElementById("bHp").value.trim(),
+          roomId: document.getElementById("bRoom").value,
+          jenis: document.getElementById("bJenis").value,
+          tglRencana: document.getElementById("bTgl").value,
+          catatan: document.getElementById("bNote").value.trim(),
+          status: "menunggu",
+          createdAt: todayISO(),
+        });
+        saveDB(db);
+        document.getElementById("addModal").classList.remove("open");
+        showToast("Catatan booking berhasil ditambahkan.");
+        render();
+      });
+
+      document.getElementById("convertForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        const bookingId = document.getElementById("cBookingId").value;
+        const roomId = document.getElementById("cRoom").value;
+        const email = document
+          .getElementById("cEmail")
+          .value.trim()
+          .toLowerCase();
+        const password = document.getElementById("cPass").value;
+        const nama = document.getElementById("cNama").value.trim();
+
+        if (db.accounts.some((a) => a.email.toLowerCase() === email)) {
+          return showToast(
+            "Email tersebut sudah terdaftar untuk penghuni lain.",
+            "error",
+          );
+        }
+
+        const residentId = genId("P");
+        db.residents.unshift({
+          id: residentId,
+          nama,
+          hp: document.getElementById("cHp").value.trim(),
+          roomId,
+          tglMasuk: document.getElementById("cTglMasuk").value,
+          deposit: Math.max(
+            0,
+            Number(document.getElementById("cDeposit").value) || 0,
+          ),
+          status: "aktif",
+        });
+
+        db.accounts.push({
+          username: email.split("@")[0],
+          email,
+          password,
+          nama,
+          inisial: getInitials(nama),
+          role: "penghuni",
+          residentId,
+        });
+
+        if (document.getElementById("cCreateBill").checked) {
+          const room = db.rooms.find((r) => r.id === roomId);
+          const period = activePeriod(db);
+          const dueDay = String(
+            Math.min(
+              28,
+              Math.max(1, Number(getSettings(db).jatuhTempoHari) || 10),
+            ),
+          ).padStart(2, "0");
+          db.payments.unshift({
+            id: genBillId(db),
+            trxNo: "-",
+            residentId,
+            bulan: period,
+            jumlah: room ? Number(room.harga) : 0,
+            jatuhTempo: `${period}-${dueDay}`,
+            tglBayar: "",
+            metode: "",
+            status: "belum_bayar",
+            rejectReason: "",
+          });
+        }
+
+        const b = db.bookings.find((item) => item.id === bookingId);
+        if (b) b.status = "diterima";
+
+        saveDB(db);
+        refreshTopbarBadge();
+        document.getElementById("convertModal").classList.remove("open");
+        showToast(`${nama} resmi masuk Kamar ${roomId}. Akun: ${email}`);
+        render();
+      });
+
+      document.querySelectorAll("[data-close]").forEach((el) => {
+        el.addEventListener("click", () =>
+          document.getElementById(el.dataset.close).classList.remove("open"),
+        );
+      });
+
+      render();
+    </script>
+  </body>
+</html>

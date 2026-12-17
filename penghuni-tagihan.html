@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tagihan &amp; Unggah Bukti Pembayaran — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/portal.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <style>
+      .preview-box-mini {
+        margin-top: 10px;
+        display: grid;
+        gap: 6px;
+      }
+      .preview-box-mini img {
+        cursor: zoom-in;
+      }
+      .history-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        margin-top: 4px;
+      }
+      .history-item {
+        padding: 13px 18px;
+        border-bottom: 1px solid var(--border-default);
+        display: grid;
+        gap: 6px;
+      }
+      .history-item:last-child {
+        border-bottom: none;
+      }
+      .history-item .history-row {
+        padding: 0;
+        border-bottom: none;
+      }
+      .paid-notice {
+        background: var(--brand-primary-light);
+        border: 1px solid var(--brand-primary-border);
+        border-radius: 10px;
+        padding: 13px 14px;
+        font-size: 13px;
+        color: var(--brand-dark);
+        margin-bottom: 14px;
+      }
+      .pdf-note {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+      .lightbox-img {
+        width: 100%;
+        max-height: 74vh;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <section class="grid-portal-2">
+            <!-- Form Unggah Bukti -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Unggah Bukti Transfer Sewa</h2>
+                  <p>
+                    FR-13 &amp; NFR-02: Unggah foto/scan struk transfer (JPG,
+                    PNG, PDF maks. 5 MB). Status menjadi Lunas setelah
+                    diverifikasi pengelola.
+                  </p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="bank-box">
+                  <div>
+                    <small>REKENING TUJUAN</small>
+                    <strong id="bankText">-</strong>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    id="copyNorekBtn"
+                  >
+                    Salin No. Rek
+                  </button>
+                </div>
+
+                <div
+                  id="allPaidNotice"
+                  class="paid-notice"
+                  style="display: none"
+                >
+                  Semua tagihan Anda sudah berstatus <strong>Lunas</strong>.
+                  Anda dapat melihat atau mencetak kwitansi resmi pada daftar
+                  riwayat di samping.
+                </div>
+
+                <form id="uploadForm">
+                  <div class="form-group">
+                    <label for="billSelect">Pilih Periode Tagihan</label>
+                    <select class="select" id="billSelect" required></select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="transferDate">Tanggal Transfer</label>
+                    <input
+                      class="input"
+                      type="date"
+                      id="transferDate"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label>Bukti Pembayaran</label>
+                    <label class="dropzone" id="dropzone" for="proofFile">
+                      <span id="dropIcon"></span>
+                      <strong
+                        >Klik atau seret file bukti pembayaran ke sini</strong
+                      >
+                      <span
+                        >Format didukung: JPG, PNG, PDF &bull; Maksimal 5
+                        MB</span
+                      >
+                    </label>
+                    <input
+                      class="file-input-hidden"
+                      type="file"
+                      id="proofFile"
+                      accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                    />
+                    <div id="filePreview"></div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="btn btn-primary w-full"
+                    id="submitBtn"
+                  >
+                    Kirim Bukti Pembayaran
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Semua Riwayat Pembayaran -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 id="historyTitle">Semua Riwayat Pembayaran</h2>
+                  <p>
+                    Daftar seluruh tagihan, alasan penolakan (bila ada), dan
+                    kwitansi lunas.
+                  </p>
+                </div>
+              </div>
+              <div id="historyList"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal Perbesar Foto Bukti -->
+    <div class="modal-backdrop" id="zoomModal">
+      <div class="modal" style="max-width: 680px">
+        <div class="modal-head">
+          <div>
+            <h3 id="zoomTitle">Pratinjau Bukti Pembayaran</h3>
+            <p
+              id="zoomMeta"
+              style="font-size: 12px; color: var(--text-muted); margin-top: 2px"
+            ></p>
+          </div>
+          <button type="button" class="modal-close" data-close="zoomModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <img id="zoomImg" class="lightbox-img" alt="Bukti pembayaran" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="zoomModal">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/portal.js"></script>
+    <script>
+      requireAuth("penghuni");
+      renderResidentShell("pembayaran", "Tagihan & Unggah Bukti Pembayaran");
+      document.getElementById("dropIcon").innerHTML = KZ_ICONS.upload;
+
+      let selectedFile = null;
+      let selectedDataUrl = "";
+      let isProcessingFile = false;
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("proofFile");
+      const filePreview = document.getElementById("filePreview");
+      const billSelect = document.getElementById("billSelect");
+      const transferDate = document.getElementById("transferDate");
+      const submitBtn = document.getElementById("submitBtn");
+      const allPaidNotice = document.getElementById("allPaidNotice");
+      transferDate.value = todayISO();
+
+      function isValidImgDataUrl(url) {
+        return /^data:image\/(jpeg|png|webp);base64,/i.test(String(url || ""));
+      }
+
+      function openZoom(src, title, meta) {
+        if (!isValidImgDataUrl(src)) return;
+        document.getElementById("zoomTitle").textContent =
+          title || "Pratinjau Bukti Pembayaran";
+        document.getElementById("zoomMeta").textContent = meta || "";
+        document.getElementById("zoomImg").src = src;
+        document.getElementById("zoomModal").classList.add("open");
+      }
+
+      function clearSelectedFile() {
+        selectedFile = null;
+        selectedDataUrl = "";
+        fileInput.value = "";
+        filePreview.innerHTML = "";
+      }
+
+      document.getElementById("copyNorekBtn").addEventListener("click", () => {
+        const s = getSettings(getDB());
+        navigator.clipboard
+          ?.writeText(s.norek)
+          .then(() => showToast(`Nomor rekening ${s.bank} berhasil disalin.`))
+          .catch(() => showToast(`No. Rekening: ${s.norekDisplay}`));
+      });
+
+      async function showSelectedFile(file) {
+        const check = validateUploadFile(file);
+        if (!check.ok) {
+          clearSelectedFile();
+          return showToast(check.message, "error");
+        }
+
+        selectedFile = file;
+        selectedDataUrl = "";
+        const isImg = file.type.startsWith("image/");
+
+        if (isImg) {
+          isProcessingFile = true;
+          submitBtn.disabled = true;
+          filePreview.innerHTML = `
+          <div class="file-chip">
+            <div>
+              <div class="file-chip-name">${escapeHtml(file.name)} (${formatFileSize(file.size)})</div>
+              <div class="file-chip-meta">Menyiapkan pratinjau gambar...</div>
+            </div>
+          </div>
+        `;
+          const dataUrl = await compressImageToDataUrl(file, 800, 0.65);
+          isProcessingFile = false;
+          if (selectedFile !== file) return;
+          selectedDataUrl = isValidImgDataUrl(dataUrl) ? dataUrl : "";
+        }
+
+        const uploadableExists =
+          billSelect.options.length > 0 && !billSelect.disabled;
+        submitBtn.disabled = !uploadableExists;
+
+        filePreview.innerHTML = `
+        <div class="file-chip">
+          <div>
+            <div class="file-chip-name">${escapeHtml(file.name)} (${formatFileSize(file.size)})</div>
+            <div class="file-chip-meta">${isImg ? (selectedDataUrl ? "Siap dikirim dengan pratinjau gambar" : "Siap dikirim (tanpa pratinjau)") : "File PDF siap dikirim"}</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="removeFileBtn">Hapus</button>
+        </div>
+        ${
+          selectedDataUrl
+            ? `
+          <div class="preview-box-mini">
+            <img src="${selectedDataUrl}" alt="Pratinjau bukti" class="preview-thumb" id="selectedThumb">
+            <span class="pdf-note">Klik gambar untuk memperbesar. Gambar otomatis dikompres agar tersimpan aman di demo browser.</span>
+          </div>
+        `
+            : !isImg
+              ? '<p class="pdf-note">Catatan: Pada mode demo lokal, file PDF hanya menyimpan nama &amp; ukuran file (pratinjau penuh aktif setelah terhubung ke server PHP/MySQL).</p>'
+              : ""
+        }
+      `;
+
+        document
+          .getElementById("removeFileBtn")
+          .addEventListener("click", clearSelectedFile);
+        const thumb = document.getElementById("selectedThumb");
+        if (thumb) {
+          thumb.addEventListener("click", () =>
+            openZoom(selectedDataUrl, file.name, formatFileSize(file.size)),
+          );
+        }
+      }
+
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files[0]) showSelectedFile(fileInput.files[0]);
+      });
+      ["dragenter", "dragover"].forEach((ev) =>
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dragover");
+        }),
+      );
+      ["dragleave", "drop"].forEach((ev) =>
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dragover");
+        }),
+      );
+      dropzone.addEventListener("drop", (e) => {
+        const f = e.dataTransfer?.files?.[0];
+        if (f) showSelectedFile(f);
+      });
+
+      function render() {
+        const { db, resident, room } = getResidentContext();
+        const settings = getSettings(db);
+        document.getElementById("historyTitle").textContent =
+          `Semua Riwayat Pembayaran (Kamar ${room?.nomor || "-"})`;
+
+        const bills = db.payments
+          .filter((p) => p.residentId === resident?.id)
+          .sort(
+            (a, b) =>
+              (b.bulan || "").localeCompare(a.bulan || "") ||
+              (b.id || "").localeCompare(a.id || ""),
+          );
+
+        const uploadable = bills.filter((p) => p.status !== "lunas");
+        if (uploadable.length) {
+          allPaidNotice.style.display = "none";
+          billSelect.disabled = false;
+          submitBtn.disabled = isProcessingFile;
+          billSelect.innerHTML = uploadable
+            .map((p) => {
+              const tag =
+                p.status === "verifikasi"
+                  ? " (Ganti Bukti)"
+                  : p.status === "terlambat"
+                    ? " (Terlambat)"
+                    : "";
+              return `<option value="${escapeHtml(p.id)}" data-nominal="${p.jumlah}">${formatBulan(p.bulan)} — ${formatRupiah(p.jumlah)}${tag}</option>`;
+            })
+            .join("");
+        } else {
+          allPaidNotice.style.display = "block";
+          billSelect.disabled = true;
+          submitBtn.disabled = true;
+          billSelect.innerHTML =
+            '<option value="">Tidak ada tagihan aktif</option>';
+        }
+
+        const updateBankText = () => {
+          const nom =
+            billSelect.selectedOptions[0]?.dataset.nominal || room?.harga || 0;
+          document.getElementById("bankText").textContent =
+            `${settings.bank} ${settings.norekDisplay} a.n. ${settings.atasNama} (${formatRupiah(nom)})`;
+        };
+        updateBankText();
+        billSelect.onchange = updateBankText;
+
+        const listEl = document.getElementById("historyList");
+        if (!bills.length) {
+          listEl.innerHTML =
+            '<div class="empty-state">Belum ada tagihan tercatat.</div>';
+          return;
+        }
+
+        listEl.innerHTML = bills
+          .map((p) => {
+            const displayId = p.byrNo || p.id;
+            const badge =
+              p.status === "verifikasi"
+                ? '<span class="badge badge-blue">Menunggu Verifikasi</span>'
+                : statusBadgePay(p.status, p.terlambatHari);
+
+            const hasImg = isValidImgDataUrl(p.bukti?.dataUrl);
+            const rejectHtml =
+              p.status !== "lunas" &&
+              p.status !== "verifikasi" &&
+              p.rejectReason
+                ? `
+          <div class="reject-callout">
+            <strong>Bukti sebelumnya ditolak${p.rejectedAt ? " (" + formatTanggal(p.rejectedAt) + ")" : ""}:</strong>
+            ${escapeHtml(p.rejectReason)}${p.rejectedFile ? `<br><span style="opacity:.85;">File: ${escapeHtml(p.rejectedFile)}</span>` : ""}
+          </div>
+        `
+                : "";
+
+            const actionsHtml = `
+          <div class="history-actions">
+            ${hasImg ? `<button type="button" class="btn btn-outline btn-sm" data-zoom-id="${escapeHtml(p.id)}">Lihat Foto</button>` : ""}
+            ${p.status === "lunas" ? `<a class="btn btn-soft btn-sm" href="kwitansi.html?id=${encodeURIComponent(p.id)}">${KZ_ICONS.print} Kwitansi</a>` : ""}
+          </div>
+        `;
+
+            return `
+          <div class="history-item">
+            <div class="history-row">
+              <div class="history-left">
+                <strong>${escapeHtml(displayId)} &bull; ${formatBulan(p.bulan, true)}</strong>
+                <span>${p.tglBayar ? formatTanggal(p.tglBayar) : "Jatuh tempo " + formatTanggal(p.jatuhTempo)}${p.bukti?.nama ? " &bull; " + escapeHtml(p.bukti.nama) : ""}</span>
+              </div>
+              <div class="history-right">
+                <strong>${formatRupiah(p.jumlah)}</strong>
+                ${badge}
+                ${hasImg || p.status === "lunas" ? actionsHtml : ""}
+              </div>
+            </div>
+            ${rejectHtml}
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      document.getElementById("historyList").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-zoom-id]");
+        if (!btn) return;
+        const { db } = getResidentContext();
+        const bill = db.payments.find((p) => p.id === btn.dataset.zoomId);
+        if (bill?.bukti?.dataUrl) {
+          openZoom(
+            bill.bukti.dataUrl,
+            bill.bukti.nama,
+            `${formatBulan(bill.bulan)} • ${formatRupiah(bill.jumlah)}`,
+          );
+        }
+      });
+
+      document.getElementById("uploadForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (isProcessingFile)
+          return showToast("Tunggu sebentar, gambar sedang diproses.", "error");
+        if (!selectedFile)
+          return showToast(
+            "Silakan pilih file bukti pembayaran terlebih dahulu.",
+            "error",
+          );
+
+        const { db, resident } = getResidentContext();
+        const settings = getSettings(db);
+        const bill = db.payments.find((p) => p.id === billSelect.value);
+        if (!bill || bill.status === "lunas") {
+          return showToast("Tagihan tidak valid atau sudah lunas.", "error");
+        }
+
+        bill.status = "verifikasi";
+        bill.tglBayar = transferDate.value || todayISO();
+        bill.metode = settings.bank;
+        bill.rejectReason = "";
+        bill.rejectedAt = "";
+        bill.rejectedFile = "";
+        if (!bill.byrNo) bill.byrNo = genByrNo(db);
+        bill.bukti = {
+          nama: selectedFile.name,
+          ukuran: formatFileSize(selectedFile.size),
+          tipe: selectedFile.type || "",
+          dataUrl: selectedDataUrl || "",
+          bank: settings.bank,
+          tgl: bill.tglBayar,
+          pengirim: resident?.nama || "-",
+        };
+
+        if (!saveDB(db)) return;
+        clearSelectedFile();
+        showToast("Bukti pembayaran terkirim & menunggu verifikasi pengelola.");
+        render();
+      });
+
+      document.querySelectorAll("[data-close]").forEach((el) => {
+        el.addEventListener("click", () =>
+          document.getElementById(el.dataset.close).classList.remove("open"),
+        );
+      });
+      document.getElementById("zoomModal").addEventListener("click", (e) => {
+        if (e.target.id === "zoomModal")
+          e.currentTarget.classList.remove("open");
+      });
+
+      render();
+    </script>
+  </body>
+</html>

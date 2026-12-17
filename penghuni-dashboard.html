@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Penghuni — Kost Zamrud</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main class="page-content">
+        <div id="reminderArea"></div>
+
+        <section class="grid-portal-top">
+          <div class="card">
+            <div class="card-head">
+              <h2>Informasi Kamar Saya</h2>
+              <span class="badge badge-green" id="occBadge">Aktif Menempati</span>
+            </div>
+            <div class="card-body" id="roomInfoBody"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Tagihan Bulan Ini</h2>
+              <span id="billStatusBadge"></span>
+            </div>
+            <div class="card-body" id="billInfoBody"></div>
+          </div>
+        </section>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Riwayat Pembayaran Terbaru</h2>
+              <p>Daftar pelunasan sewa kamar Anda beberapa periode terakhir.</p>
+            </div>
+            <a href="penghuni-tagihan.html" class="btn btn-soft btn-sm">Lihat Semua</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Periode</th>
+                  <th>Tanggal Dibayar</th>
+                  <th>Nominal</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/portal.js"></script>
+  <script>
+    requireAuth('penghuni');
+    renderResidentShell(
+      'dashboard',
+      'Dashboard Penghuni',
+      `<a href="penghuni-tagihan.html" class="btn btn-primary btn-sm">${KZ_ICONS.upload} Unggah Bukti Bayar</a>`
+    );
+
+    const { db, resident, room } = getResidentContext();
+    const periode = activePeriod();
+    const currentBill = db.payments.find(p => p.residentId === resident?.id && p.bulan === periode);
+
+    // Banner status tagihan bulan ini
+    const reminderArea = document.getElementById('reminderArea');
+    if (currentBill) {
+      if (currentBill.status === 'lunas') {
+        reminderArea.innerHTML = `
+          <div class="reminder-banner green">
+            <div class="reminder-info">${KZ_ICONS.check}
+              <div>
+                <h2>Tagihan ${formatBulan(periode)} Sudah Lunas</h2>
+                <p>Terima kasih, pembayaran sebesar ${formatRupiah(currentBill.jumlah)} telah diverifikasi pengelola.</p>
+              </div>
+            </div>
+            <a href="penghuni-tagihan.html" class="btn btn-outline btn-sm">Lihat Riwayat</a>
+          </div>`;
+      } else if (currentBill.status === 'verifikasi') {
+        reminderArea.innerHTML = `
+          <div class="reminder-banner blue">
+            <div class="reminder-info">${KZ_ICONS.bell}
+              <div>
+                <h2>Menunggu Verifikasi Pengelola — ${formatBulan(periode)}</h2>
+                <p>Bukti transfer <strong>${escapeHtml(currentBill.bukti?.nama || 'struk transfer')}</strong> (${formatRupiah(currentBill.jumlah)}) sedang dicek oleh pengelola.</p>
+              </div>
+            </div>
+            <a href="penghuni-tagihan.html" class="btn btn-outline btn-sm">Detail Upload</a>
+          </div>`;
+      } else {
+        const cls = currentBill.status === 'terlambat' ? 'red' : 'amber';
+        reminderArea.innerHTML = `
+          <div class="reminder-banner ${cls}">
+            <div class="reminder-info">${KZ_ICONS.alert}
+              <div>
+                <h2>Pengingat Jatuh Tempo Tagihan ${formatBulan(periode)}</h2>
+                <p>Mohon lunasi tagihan sebesar <strong>${formatRupiah(currentBill.jumlah)}</strong> sebelum ${formatTanggal(currentBill.jatuhTempo)} agar terhindar dari status Terlambat.</p>
+              </div>
+            </div>
+            <a href="penghuni-tagihan.html" class="btn btn-primary btn-sm">Bayar &amp; Unggah Bukti</a>
+          </div>`;
+      }
+    }
+
+    // Kartu Informasi Kamar Saya
+    document.getElementById('occBadge').textContent = resident?.status === 'aktif' ? 'Aktif Menempati' : 'Checkout';
+    document.getElementById('roomInfoBody').innerHTML = room ? `
+      <div class="room-hero-title">Kamar ${escapeHtml(room.nomor)}</div>
+      <div class="room-hero-sub">Tipe ${escapeHtml(room.tipe)}</div>
+      <div class="spec-grid">
+        <div class="spec-item"><span>Harga Sewa</span><strong>${formatRupiah(room.harga)}/bulan</strong></div>
+        <div class="spec-item"><span>Tanggal Masuk</span><strong>${formatTanggal(resident.tglMasuk)}</strong></div>
+      </div>
+      <div class="facility-note"><strong>Fasilitas:</strong> ${escapeHtml(room.fasilitas)}</div>
+    ` : '<div class="empty-state">Data kamar belum terhubung.</div>';
+
+    // Kartu Tagihan Bulan Ini
+    const billBadge = document.getElementById('billStatusBadge');
+    const billBody = document.getElementById('billInfoBody');
+    if (currentBill) {
+      billBadge.innerHTML = statusBadgePay(currentBill.status, currentBill.terlambatHari);
+      const ctaLabel = currentBill.status === 'lunas' ? 'Lihat Bukti & Riwayat' : (currentBill.status === 'verifikasi' ? 'Cek / Ganti Bukti' : 'Bayar & Unggah Bukti');
+      billBody.innerHTML = `
+        <div class="bill-amount-big">${formatRupiah(currentBill.jumlah)}</div>
+        <div class="bill-meta">Periode ${formatBulan(currentBill.bulan)} &bull; Jatuh Tempo ${formatTanggal(currentBill.jatuhTempo)}</div>
+        <a href="penghuni-tagihan.html" class="btn ${currentBill.status === 'lunas' ? 'btn-soft' : 'btn-primary'} w-full">${ctaLabel}</a>
+      `;
+    } else {
+      billBadge.innerHTML = '<span class="badge badge-gray">Belum Terbit</span>';
+      billBody.innerHTML = '<div class="empty-state">Tidak ada tagihan aktif bulan ini.</div>';
+    }
+
+    // Riwayat Pembayaran Terbaru (lunas / bulan sebelumnya)
+    const history = db.payments
+      .filter(p => p.residentId === resident?.id && p.bulan !== periode)
+      .sort((a, b) => b.bulan.localeCompare(a.bulan))
+      .slice(0, 4);
+
+    const recentBody = document.getElementById('recentBody');
+    if (!history.length) {
+      recentBody.innerHTML = '<tr><td colspan="4" class="empty-state">Belum ada riwayat pembayaran sebelumnya.</td></tr>';
+    } else {
+      recentBody.innerHTML = history.map(p => `
+        <tr>
+          <td><strong>${formatBulan(p.bulan)}</strong></td>
+          <td>${p.tglBayar ? 'Dibayar: ' + formatTanggal(p.tglBayar) : '-'}</td>
+          <td><strong>${formatRupiah(p.jumlah)}</strong></td>
+          <td>${statusBadgePayShort(p.status)}</td>
+        </tr>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

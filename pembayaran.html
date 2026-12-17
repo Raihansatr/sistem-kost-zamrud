@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tagihan &amp; Verifikasi Pembayaran — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <style>
+      .pay-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 20px;
+        align-items: start;
+      }
+      .pay-layout > .card {
+        min-width: 0;
+      }
+      .pay-head-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .pay-btn-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .pay-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .pay-table th,
+      .pay-table td {
+        padding: 11px 12px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .pay-table tbody tr {
+        cursor: pointer;
+        transition: background 0.12s;
+      }
+      .pay-table tbody tr:hover {
+        background: var(--bg-canvas);
+      }
+      .pay-table tbody tr.row-selected {
+        background: var(--brand-primary-light) !important;
+      }
+      .pay-table td.col-action {
+        width: 1%;
+      }
+      .detail-sticky {
+        position: sticky;
+        top: 84px;
+      }
+      .proof-box {
+        border: 1.5px dashed var(--border-strong);
+        border-radius: 12px;
+        padding: 16px;
+        background: var(--bg-canvas);
+        display: grid;
+        gap: 12px;
+      }
+      .proof-title {
+        text-align: center;
+      }
+      .proof-title strong {
+        display: block;
+        font-size: 14px;
+        color: var(--text-primary);
+      }
+      .proof-title span {
+        display: block;
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 2px;
+        word-break: break-all;
+      }
+      .proof-thumb-wrap {
+        display: grid;
+        gap: 6px;
+        text-align: center;
+      }
+      .proof-thumb-wrap img {
+        cursor: zoom-in;
+        max-height: 230px;
+      }
+      .proof-placeholder {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: 8px;
+        padding: 18px 12px;
+        text-align: center;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .proof-kv {
+        display: grid;
+        gap: 6px;
+        border-top: 1px solid var(--border-default);
+        padding-top: 10px;
+        font-size: 12.5px;
+      }
+      .proof-kv-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .proof-kv-row span {
+        color: var(--text-muted);
+      }
+      .proof-kv-row strong {
+        color: var(--text-primary);
+        text-align: right;
+      }
+      .proof-kv-row strong.money {
+        color: var(--brand-primary);
+      }
+      .proof-summary-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+        padding: 12px 0 4px;
+      }
+      .proof-summary-line span {
+        color: var(--text-muted);
+      }
+      .proof-summary-line strong {
+        color: var(--text-primary);
+      }
+      .nfr-callout {
+        margin: 10px 0 14px;
+        padding: 11px 13px;
+        border-radius: 9px;
+        background: var(--blue-bg);
+        border: 1px solid #bfdbfe;
+        color: #1e3a8a;
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .detail-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .reason-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .reason-chip {
+        border: 1px solid var(--border-default);
+        background: var(--bg-canvas);
+        color: var(--text-secondary);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .reason-chip:hover {
+        border-color: var(--brand-primary);
+        color: var(--brand-primary-hover);
+        background: var(--brand-primary-light);
+      }
+      .ab-preview {
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
+        background: var(--bg-canvas);
+        padding: 12px 14px;
+        display: grid;
+        gap: 7px;
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+      .ab-kv-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .ab-kv-row span {
+        color: var(--text-muted);
+      }
+      .ab-kv-row strong {
+        color: var(--text-primary);
+        text-align: right;
+      }
+      .ab-kv-row strong.money {
+        color: var(--brand-primary);
+      }
+      .ab-warn {
+        margin-top: 4px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: #fef3c7;
+        border: 1px solid #fde68a;
+        color: #92400e;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .ab-check-wrap {
+        display: grid;
+        gap: 4px;
+      }
+      .ab-check-note {
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.4;
+        padding-left: 24px;
+      }
+      .lightbox-img {
+        width: 100%;
+        max-height: 75vh;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #0f172a;
+      }
+      @media screen and (max-width: 1180px) {
+        .pay-layout {
+          grid-template-columns: 1fr;
+        }
+        .detail-sticky {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <div class="filter-bar">
+            <div class="tab-group" id="statusTabs"></div>
+            <div class="toolbar">
+              <select
+                class="select"
+                id="periodFilter"
+                style="width: auto"
+              ></select>
+              <input
+                class="input"
+                type="search"
+                id="searchInput"
+                placeholder="Cari nama / kamar..."
+                style="width: 200px"
+              />
+            </div>
+          </div>
+
+          <section class="pay-layout">
+            <!-- Tabel Tagihan -->
+            <div class="card">
+              <div class="card-head pay-head-actions">
+                <div>
+                  <h2 id="tableTitle">Tagihan Periode -</h2>
+                  <p>
+                    Klik baris atau tombol Verifikasi untuk memeriksa bukti
+                    transfer penghuni.
+                  </p>
+                </div>
+                <div class="pay-btn-group">
+                  <button
+                    type="button"
+                    class="btn btn-soft btn-sm"
+                    id="autoBillBtn"
+                  ></button>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    id="manualBtn"
+                  ></button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="pay-table">
+                  <thead>
+                    <tr>
+                      <th>Penghuni</th>
+                      <th>Kamar</th>
+                      <th>Nominal</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="billBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Panel Detail / Verifikasi Kanan -->
+            <div class="card detail-sticky">
+              <div class="card-head">
+                <div>
+                  <h2 id="detailTitle">Verifikasi Bukti Pembayaran</h2>
+                  <p id="detailSub">Pilih salah satu tagihan dari tabel.</p>
+                </div>
+              </div>
+              <div class="card-body" id="detailBody">
+                <div class="empty-state">
+                  Pilih baris tagihan untuk melihat rincian bukti atau kwitansi.
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal Terbitkan Tagihan Otomatis -->
+    <div class="modal-backdrop" id="autoBillModal">
+      <form class="modal" id="autoBillForm" style="max-width: 480px">
+        <div class="modal-head">
+          <div>
+            <h3>Terbitkan Tagihan Otomatis</h3>
+            <p>
+              Buat tagihan bulanan serentak untuk seluruh penghuni aktif yang
+              belum tertagih.
+            </p>
+          </div>
+          <button type="button" class="modal-close" data-close="autoBillModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="abPeriod">Periode Tagihan</label>
+              <input class="input" type="month" id="abPeriod" required />
+            </div>
+            <div class="form-group">
+              <label for="abDueDate">Tanggal Jatuh Tempo</label>
+              <input class="input" type="date" id="abDueDate" required />
+            </div>
+          </div>
+
+          <div class="ab-preview" id="abPreview"></div>
+
+          <div class="ab-check-wrap">
+            <label class="check-label" style="font-size: 13px">
+              <input type="checkbox" id="abSetActive" />
+              Sekalian jadikan periode aktif sistem
+            </label>
+            <span class="ab-check-note">
+              Biarkan tidak dicentang jika hanya ingin menyiapkan tagihan bulan
+              berikutnya tanpa mengubah angka Dashboard &amp; pengingat topbar.
+            </span>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="autoBillModal"
+          >
+            Batal
+          </button>
+          <button type="submit" class="btn btn-primary" id="abSubmitBtn">
+            Terbitkan Tagihan
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Alasan Tolak Bukti -->
+    <div class="modal-backdrop" id="rejectModal">
+      <form class="modal" id="rejectForm">
+        <div class="modal-head">
+          <div>
+            <h3>Tolak Bukti Pembayaran</h3>
+            <p
+              id="rejectSub"
+              style="
+                font-size: 12.5px;
+                color: var(--text-muted);
+                margin-top: 2px;
+              "
+            ></p>
+          </div>
+          <button type="button" class="modal-close" data-close="rejectModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="rejectBillId" />
+          <div class="form-group">
+            <label>Pilih Alasan Cepat</label>
+            <div class="reason-chips">
+              <button
+                type="button"
+                class="reason-chip"
+                data-reason="Foto struk buram atau tidak terbaca. Mohon unggah ulang dengan gambar lebih jelas."
+              >
+                Foto buram
+              </button>
+              <button
+                type="button"
+                class="reason-chip"
+                data-reason="Nominal transfer tidak sesuai dengan jumlah tagihan bulan ini."
+              >
+                Nominal tidak sesuai
+              </button>
+              <button
+                type="button"
+                class="reason-chip"
+                data-reason="Rekening tujuan transfer tidak sesuai. Mohon cek kembali nomor rekening kost."
+              >
+                Rekening salah
+              </button>
+              <button
+                type="button"
+                class="reason-chip"
+                data-reason="Dana belum masuk atau bukti transfer tidak valid / terindikasi duplikat."
+              >
+                Dana belum masuk
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="rejectReason">Catatan Penolakan untuk Penghuni</label>
+            <textarea
+              class="textarea"
+              id="rejectReason"
+              rows="3"
+              required
+              placeholder="Tuliskan alasan agar penghuni tahu apa yang perlu diperbaiki..."
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="rejectModal"
+          >
+            Batal
+          </button>
+          <button type="submit" class="btn btn-danger">
+            Tolak &amp; Kirim Catatan
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Catat Pembayaran Manual -->
+    <div class="modal-backdrop" id="manualModal">
+      <form class="modal" id="manualForm">
+        <div class="modal-head">
+          <div>
+            <h3>Catat Pembayaran Manual</h3>
+            <p>
+              Untuk pelunasan tunai atau transfer langsung tanpa unggah bukti.
+            </p>
+          </div>
+          <button type="button" class="modal-close" data-close="manualModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="mBillId">Pilih Tagihan Belum Lunas</label>
+            <select class="select" id="mBillId" required></select>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="mTgl">Tanggal Pembayaran</label>
+              <input class="input" type="date" id="mTgl" required />
+            </div>
+            <div class="form-group">
+              <label for="mMetode">Metode Pembayaran</label>
+              <select class="select" id="mMetode" required>
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer BCA">Transfer BCA</option>
+                <option value="Transfer Mandiri">Transfer Mandiri</option>
+                <option value="Transfer BNI">Transfer BNI</option>
+                <option value="E-Wallet">E-Wallet</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="mJumlah">Nominal Dibayar (Rp)</label>
+            <input class="input" type="number" id="mJumlah" min="0" required />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-close="manualModal"
+          >
+            Batal
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Simpan sebagai Lunas
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Zoom Gambar Struk -->
+    <div class="modal-backdrop" id="zoomModal">
+      <div class="modal" style="max-width: 720px">
+        <div class="modal-head">
+          <div>
+            <h3 id="zoomTitle">Pratinjau Bukti Transfer</h3>
+            <p
+              id="zoomMeta"
+              style="font-size: 12px; color: var(--text-muted); margin-top: 2px"
+            ></p>
+          </div>
+          <button type="button" class="modal-close" data-close="zoomModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <img
+            id="zoomImg"
+            class="lightbox-img"
+            alt="Bukti transfer penghuni"
+          />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="zoomModal">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script>
+      requireAuth("pengelola");
+      renderShell("pembayaran", "Tagihan & Verifikasi Pembayaran");
+      document.getElementById("autoBillBtn").innerHTML =
+        `${KZ_ICONS.pembayaran} Terbitkan Tagihan Otomatis`;
+      document.getElementById("manualBtn").innerHTML =
+        `${KZ_ICONS.plus} Catat Pembayaran Manual`;
+
+      const periodFilter = document.getElementById("periodFilter");
+      const searchInput = document.getElementById("searchInput");
+      const abPeriod = document.getElementById("abPeriod");
+      const abDueDate = document.getElementById("abDueDate");
+      const abPreview = document.getElementById("abPreview");
+      const abSubmitBtn = document.getElementById("abSubmitBtn");
+
+      let selectedPeriod = activePeriod();
+      let statusFilter = "semua";
+      let selectedBillId = null;
+
+      // Dukung tautan langsung dari Dashboard (?verify=... atau ?pay=...)
+      const urlParams = new URLSearchParams(window.location.search);
+      const verifyParam = urlParams.get("verify");
+      const payParam = urlParams.get("pay");
+      const initParamId = verifyParam || payParam;
+      if (initParamId) {
+        const initDb = getDB();
+        const target = initDb.payments.find((p) => p.id === initParamId);
+        if (target) {
+          selectedPeriod = target.bulan;
+          selectedBillId = target.id;
+        }
+      }
+
+      function isValidImgDataUrl(url) {
+        return /^data:image\/(jpeg|png|webp);base64,/i.test(String(url || ""));
+      }
+
+      function shiftMonth(ym, delta) {
+        const parts = String(ym || activePeriod()).split("-");
+        const y = Number(parts[0]) || new Date().getFullYear();
+        const m = Number(parts[1]) || new Date().getMonth() + 1;
+        const d = new Date(y, m - 1 + delta, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function defaultDueDate(ym, settings) {
+        const dueDay = String(
+          Math.min(28, Math.max(1, Number(settings.jatuhTempoHari) || 10)),
+        ).padStart(2, "0");
+        return `${ym}-${dueDay}`;
+      }
+
+      function nextBillId(db) {
+        const existingIds = new Set(db.payments.map((p) => p.id));
+        if (typeof genBillId === "function") {
+          const candidate = genBillId(db);
+          if (candidate && !existingIds.has(candidate)) return candidate;
+        }
+        let max = db.payments.reduce((m, p) => {
+          const n = parseInt(String(p.id || "").replace(/\D/g, ""), 10);
+          return Number.isNaN(n) ? m : Math.max(m, n);
+        }, 1200);
+        let id = `#TGH-${++max}`;
+        while (existingIds.has(id)) {
+          id = `#TGH-${++max}`;
+        }
+        return id;
+      }
+
+      function getBillCandidates(db, targetPeriod) {
+        const activeResidents = db.residents
+          .filter((r) => r.status === "aktif")
+          .sort((a, b) =>
+            String(a.roomId || "").localeCompare(String(b.roomId || "")),
+          );
+        const existingSet = new Set(
+          db.payments
+            .filter((p) => p.bulan === targetPeriod)
+            .map((p) => p.residentId),
+        );
+        const toCreate = [];
+        let missingRoomCount = 0;
+
+        activeResidents.forEach((r) => {
+          if (existingSet.has(r.id)) return;
+          const room = db.rooms.find(
+            (rm) => rm.id === r.roomId || rm.nomor === r.roomId,
+          );
+          if (!room) missingRoomCount++;
+          toCreate.push({
+            resident: r,
+            room,
+            jumlah: room ? Number(room.harga || 0) : 0,
+          });
+        });
+
+        const totalNominal = toCreate.reduce((s, item) => s + item.jumlah, 0);
+        return {
+          activeResidents,
+          existingCount: activeResidents.length - toCreate.length,
+          toCreate,
+          totalNominal,
+          missingRoomCount,
+        };
+      }
+
+      function updateAutoBillPreview() {
+        const db = getDB();
+        const target = abPeriod.value;
+        if (!/^\d{4}-\d{2}$/.test(target)) {
+          abPreview.innerHTML =
+            '<div class="ab-warn">Pilih periode tagihan yang valid.</div>';
+          abSubmitBtn.disabled = true;
+          abSubmitBtn.textContent = "Terbitkan Tagihan";
+          return;
+        }
+
+        const info = getBillCandidates(db, target);
+        const warnHtml =
+          info.missingRoomCount > 0
+            ? `<div class="ab-warn">${info.missingRoomCount} penghuni aktif belum terhubung ke data kamar, sehingga nominalnya tercatat Rp 0.</div>`
+            : "";
+
+        const doneNote =
+          info.toCreate.length === 0
+            ? `<div class="ab-warn">Semua penghuni aktif sudah memiliki tagihan untuk periode ${escapeHtml(formatBulan(target))}.</div>`
+            : "";
+
+        abPreview.innerHTML = `
+          <div class="ab-kv-row"><span>Periode Dipilih</span><strong>${escapeHtml(formatBulan(target))}</strong></div>
+          <div class="ab-kv-row"><span>Total Penghuni Aktif</span><strong>${info.activeResidents.length} orang</strong></div>
+          <div class="ab-kv-row"><span>Sudah Punya Tagihan</span><strong>${info.existingCount} orang</strong></div>
+          <div class="ab-kv-row"><span>Akan Diterbitkan</span><strong>${info.toCreate.length} tagihan baru</strong></div>
+          <div class="ab-kv-row"><span>Estimasi Total Nominal</span><strong class="money">${formatRupiah(info.totalNominal)}</strong></div>
+          ${warnHtml}
+          ${doneNote}
+        `;
+
+        abSubmitBtn.disabled = info.toCreate.length === 0;
+        abSubmitBtn.textContent =
+          info.toCreate.length > 0
+            ? `Terbitkan ${info.toCreate.length} Tagihan`
+            : "Sudah Lengkap";
+      }
+
+      function openAutoBillModal() {
+        const db = getDB();
+        const settings = getSettings(db);
+        const curInfo = getBillCandidates(db, selectedPeriod);
+        const defaultYm =
+          curInfo.toCreate.length > 0
+            ? selectedPeriod
+            : shiftMonth(activePeriod(db), 1);
+
+        abPeriod.value = defaultYm;
+        abDueDate.value = defaultDueDate(defaultYm, settings);
+        document.getElementById("abSetActive").checked = false;
+        updateAutoBillPreview();
+        document.getElementById("autoBillModal").classList.add("open");
+      }
+
+      function openZoom(src, title, meta) {
+        if (!isValidImgDataUrl(src)) return;
+        document.getElementById("zoomTitle").textContent =
+          title || "Pratinjau Bukti Transfer";
+        document.getElementById("zoomMeta").textContent = meta || "";
+        document.getElementById("zoomImg").src = src;
+        document.getElementById("zoomModal").classList.add("open");
+      }
+
+      function syncPeriodOptions(db) {
+        const periods = getPeriodList(db);
+        if (!periods.includes(selectedPeriod))
+          selectedPeriod = periods[0] || activePeriod(db);
+        periodFilter.innerHTML = periods
+          .map(
+            (p) =>
+              `<option value="${p}" ${p === selectedPeriod ? "selected" : ""}>${formatBulan(p)}</option>`,
+          )
+          .join("");
+      }
+
+      function sortBills(list) {
+        const rank = { verifikasi: 0, terlambat: 1, belum_bayar: 2, lunas: 3 };
+        return [...list].sort(
+          (a, b) =>
+            (rank[a.status] ?? 9) - (rank[b.status] ?? 9) ||
+            (a.id || "").localeCompare(b.id || ""),
+        );
+      }
+
+      function renderDetail(db, settings, bill) {
+        const titleEl = document.getElementById("detailTitle");
+        const subEl = document.getElementById("detailSub");
+        const bodyEl = document.getElementById("detailBody");
+
+        if (!bill) {
+          titleEl.textContent = "Verifikasi Bukti Pembayaran";
+          subEl.textContent = "Tidak ada tagihan yang dipilih.";
+          bodyEl.innerHTML =
+            '<div class="empty-state">Pilih baris tagihan dari tabel untuk melihat detail.</div>';
+          return;
+        }
+
+        const res = db.residents.find((r) => r.id === bill.residentId);
+        const room = res ? db.rooms.find((r) => r.id === res.roomId) : null;
+        const roomLabel = room?.nomor || res?.roomId || "-";
+        subEl.textContent = `${bill.id} • ${res?.nama || "-"} (Kamar ${roomLabel})`;
+
+        if (bill.status === "verifikasi") {
+          titleEl.textContent = "Verifikasi Bukti Pembayaran";
+          const bukti = bill.bukti || {};
+          const hasImg = isValidImgDataUrl(bukti.dataUrl);
+          const isPdf =
+            /\.pdf$/i.test(bukti.nama || "") ||
+            bukti.tipe === "application/pdf";
+
+          const previewHtml = hasImg
+            ? `
+            <div class="proof-thumb-wrap">
+              <img src="${bukti.dataUrl}" alt="Struk transfer" class="preview-thumb" id="detailProofImg">
+              <button type="button" class="btn btn-outline btn-sm" id="detailZoomBtn" style="justify-self:center;">Perbesar Foto</button>
+            </div>
+          `
+            : `
+            <div class="proof-placeholder">
+              ${
+                isPdf
+                  ? "File PDF belum dapat dipratinjau di mode demo lokal.<br>Pratinjau penuh akan aktif setelah terhubung ke server PHP."
+                  : "Belum ada file gambar asli pada data contoh ini.<br>Coba unggah foto JPG/PNG dari Portal Penghuni untuk melihat gambar aslinya."
+              }
+            </div>
+          `;
+
+          bodyEl.innerHTML = `
+          <div class="proof-box">
+            <div class="proof-title">
+              <strong>Preview Struk ${escapeHtml(bukti.bank || bill.metode || settings.bank)}</strong>
+              <span>${escapeHtml(bukti.nama || "bukti-transfer")}${bukti.ukuran ? " • " + escapeHtml(bukti.ukuran) : ""}</span>
+            </div>
+            ${previewHtml}
+            <div class="proof-kv">
+              <div class="proof-kv-row"><span>Pengirim</span><strong>${escapeHtml(bukti.pengirim || res?.nama || "-")}</strong></div>
+              <div class="proof-kv-row"><span>Tujuan</span><strong>${escapeHtml(settings.nama)} (${escapeHtml(settings.atasNama)})</strong></div>
+              <div class="proof-kv-row"><span>Nominal</span><strong class="money">${formatRupiah(bill.jumlah)}</strong></div>
+              <div class="proof-kv-row"><span>Tanggal</span><strong>${formatTanggal(bukti.tgl || bill.tglBayar)}</strong></div>
+            </div>
+          </div>
+
+          <div class="proof-summary-line">
+            <span>Nominal Transfer:</span>
+            <strong>${formatRupiah(bill.jumlah)} &bull; ${formatTanggal(bukti.tgl || bill.tglBayar)}</strong>
+          </div>
+
+          <div class="nfr-callout">
+            NFR-19: Pastikan nominal dan tanggal transfer pada bukti sudah sesuai sebelum status berubah menjadi <strong>Lunas</strong>.
+          </div>
+
+          <div class="detail-actions">
+            <button type="button" class="btn btn-danger" id="rejectBtn">Tolak Bukti</button>
+            <button type="button" class="btn btn-primary" id="approveBtn">Setujui (Lunas)</button>
+          </div>
+        `;
+
+          const imgEl = document.getElementById("detailProofImg");
+          const zoomBtn = document.getElementById("detailZoomBtn");
+          const triggerZoom = () =>
+            openZoom(
+              bukti.dataUrl,
+              bukti.nama || "Bukti Transfer",
+              `${res?.nama || "-"} • ${formatRupiah(bill.jumlah)}`,
+            );
+          if (imgEl) imgEl.addEventListener("click", triggerZoom);
+          if (zoomBtn) zoomBtn.addEventListener("click", triggerZoom);
+
+          document
+            .getElementById("rejectBtn")
+            .addEventListener("click", () => openRejectModal(bill, res));
+          document
+            .getElementById("approveBtn")
+            .addEventListener("click", () => approveBill(bill.id));
+          return;
+        }
+
+        if (bill.status === "lunas") {
+          titleEl.textContent = "Pembayaran Terverifikasi";
+          const bukti = bill.bukti || {};
+          const hasImg = isValidImgDataUrl(bukti.dataUrl);
+          bodyEl.innerHTML = `
+          <div style="margin-bottom:12px;">${statusBadgePay("lunas")}</div>
+          <div class="proof-box">
+            <div class="proof-kv" style="border-top:none;padding-top:0;">
+              <div class="proof-kv-row"><span>No. Transaksi</span><strong>${escapeHtml(bill.trxNo && bill.trxNo !== "-" ? bill.trxNo : bill.id)}</strong></div>
+              <div class="proof-kv-row"><span>Periode</span><strong>${formatBulan(bill.bulan)}</strong></div>
+              <div class="proof-kv-row"><span>Tanggal Bayar</span><strong>${formatTanggal(bill.tglBayar)}</strong></div>
+              <div class="proof-kv-row"><span>Metode</span><strong>${escapeHtml(bill.metode || "-")}</strong></div>
+              <div class="proof-kv-row"><span>Nominal</span><strong class="money">${formatRupiah(bill.jumlah)}</strong></div>
+            </div>
+            ${
+              hasImg
+                ? `
+              <div class="proof-thumb-wrap" style="border-top:1px solid var(--border-default);padding-top:10px;">
+                <img src="${bukti.dataUrl}" alt="Arsip struk" class="preview-thumb" id="paidProofImg">
+                <span style="font-size:11.5px;color:var(--text-muted);">Klik gambar arsip untuk memperbesar.</span>
+              </div>
+            `
+                : ""
+            }
+          </div>
+          <a href="kwitansi.html?id=${encodeURIComponent(bill.id)}" class="btn btn-primary w-full" style="margin-top:14px;">
+            ${KZ_ICONS.print} Lihat &amp; Cetak Kwitansi
+          </a>
+        `;
+          const paidImg = document.getElementById("paidProofImg");
+          if (paidImg) {
+            paidImg.addEventListener("click", () =>
+              openZoom(
+                bukti.dataUrl,
+                bukti.nama || "Arsip Bukti Bayar",
+                `${res?.nama || "-"} • Lunas`,
+              ),
+            );
+          }
+          return;
+        }
+
+        // Belum bayar / Terlambat
+        titleEl.textContent = "Detail Tagihan Belum Lunas";
+        const denda = Number(settings.dendaTerlambat || 0);
+        const waMsg = `Halo ${res?.nama || ""}, pengingat tagihan sewa Kamar ${roomLabel} ${settings.nama} periode ${formatBulan(bill.bulan)} sebesar ${formatRupiah(bill.jumlah)} (jatuh tempo ${formatTanggal(bill.jatuhTempo)}). Mohon segera dilakukan pembayaran & unggah bukti di portal penghuni. Terima kasih.`;
+        bodyEl.innerHTML = `
+        <div style="margin-bottom:12px;">${statusBadgePay(bill.status, bill.terlambatHari)}</div>
+        <div class="proof-box">
+          <div class="proof-kv" style="border-top:none;padding-top:0;">
+            <div class="proof-kv-row"><span>Periode</span><strong>${formatBulan(bill.bulan)}</strong></div>
+            <div class="proof-kv-row"><span>Jatuh Tempo</span><strong>${formatTanggal(bill.jatuhTempo)}</strong></div>
+            <div class="proof-kv-row"><span>Nominal Sewa</span><strong class="money">${formatRupiah(bill.jumlah)}</strong></div>
+            ${bill.status === "terlambat" && denda > 0 ? `<div class="proof-kv-row"><span>Info Denda</span><strong style="color:var(--danger-text);">${formatRupiah(denda)}</strong></div>` : ""}
+          </div>
+        </div>
+        ${
+          bill.rejectReason
+            ? `
+          <div class="reject-callout" style="margin-top:12px;">
+            <strong>Alasan Penolakan Terakhir${bill.rejectedAt ? " (" + formatTanggal(bill.rejectedAt) + ")" : ""}:</strong>
+            ${escapeHtml(bill.rejectReason)}${bill.rejectedFile ? `<br><span style="opacity:.85;">File: ${escapeHtml(bill.rejectedFile)}</span>` : ""}
+          </div>
+        `
+            : ""
+        }
+        <div class="detail-actions">
+          <a class="btn btn-soft" target="_blank" rel="noopener" href="${res ? getWaUrl(res.hp, waMsg) : "#"}">Ingatkan WA</a>
+          <button type="button" class="btn btn-primary" id="detailManualBtn">Catat Bayar</button>
+        </div>
+      `;
+        document
+          .getElementById("detailManualBtn")
+          .addEventListener("click", () => openManualModal(bill.id));
+      }
+
+      function render() {
+        const db = getDB();
+        const settings = getSettings(db);
+        syncPeriodOptions(db);
+
+        document.getElementById("tableTitle").textContent =
+          `Tagihan Periode ${formatBulan(selectedPeriod)}`;
+
+        const periodBills = db.payments.filter(
+          (p) => p.bulan === selectedPeriod,
+        );
+        const counts = {
+          semua: periodBills.length,
+          verifikasi: periodBills.filter((p) => p.status === "verifikasi")
+            .length,
+          terlambat: periodBills.filter((p) => p.status === "terlambat").length,
+          belum_bayar: periodBills.filter((p) => p.status === "belum_bayar")
+            .length,
+          lunas: periodBills.filter((p) => p.status === "lunas").length,
+        };
+        const tabLabels = {
+          semua: "Semua",
+          verifikasi: "Cek Bukti",
+          terlambat: "Terlambat",
+          belum_bayar: "Belum Bayar",
+          lunas: "Lunas",
+        };
+        document.getElementById("statusTabs").innerHTML = Object.keys(tabLabels)
+          .map(
+            (k) =>
+              `<button type="button" class="tab-pill ${statusFilter === k ? "active" : ""}" data-status="${k}">${tabLabels[k]} (${counts[k]})</button>`,
+          )
+          .join("");
+
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = sortBills(
+          periodBills.filter((p) => {
+            if (statusFilter !== "semua" && p.status !== statusFilter)
+              return false;
+            if (!q) return true;
+            const res = db.residents.find((r) => r.id === p.residentId);
+            const hay =
+              `${p.id} ${p.trxNo || ""} ${res?.nama || ""} ${res?.roomId || ""}`.toLowerCase();
+            return hay.includes(q);
+          }),
+        );
+
+        if (!selectedBillId || !filtered.some((p) => p.id === selectedBillId)) {
+          const firstVerif = filtered.find((p) => p.status === "verifikasi");
+          selectedBillId = firstVerif?.id || filtered[0]?.id || null;
+        }
+
+        const tbody = document.getElementById("billBody");
+        if (!filtered.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="5" class="empty-state">Tidak ada tagihan sesuai filter pada periode ini.</td></tr>';
+        } else {
+          tbody.innerHTML = filtered
+            .map((p) => {
+              const res = db.residents.find((r) => r.id === p.residentId);
+              const roomLabel = res?.roomId || "-";
+              const selectedClass =
+                p.id === selectedBillId ? "row-selected" : "";
+              let actionHtml = "";
+              if (p.status === "verifikasi") {
+                actionHtml = `<button type="button" class="btn btn-primary btn-sm" data-select-id="${escapeHtml(p.id)}">Verifikasi</button>`;
+              } else if (p.status === "terlambat") {
+                const waMsg = `Halo ${res?.nama || ""}, pengingat tagihan sewa Kamar ${roomLabel} periode ${formatBulan(p.bulan)} sebesar ${formatRupiah(p.jumlah)}. Mohon segera diselesaikan ya. Terima kasih.`;
+                actionHtml = `<a class="btn btn-danger btn-sm" target="_blank" rel="noopener" href="${res ? getWaUrl(res.hp, waMsg) : "#"}" data-stop="1">Ingatkan</a>`;
+              } else if (p.status === "belum_bayar") {
+                actionHtml = `<button type="button" class="btn btn-outline btn-sm" data-manual-id="${escapeHtml(p.id)}">Catat</button>`;
+              } else {
+                actionHtml = `<a class="btn btn-soft btn-sm" href="kwitansi.html?id=${encodeURIComponent(p.id)}" data-stop="1">Kwitansi</a>`;
+              }
+
+              return `
+            <tr class="${selectedClass}" data-row-id="${escapeHtml(p.id)}">
+              <td><strong>${escapeHtml(res?.nama || "-")}</strong></td>
+              <td>${escapeHtml(roomLabel)}</td>
+              <td><strong>${formatRupiah(p.jumlah)}</strong></td>
+              <td>${statusBadgePayShort(p.status)}</td>
+              <td class="col-action">${actionHtml}</td>
+            </tr>
+          `;
+            })
+            .join("");
+        }
+
+        const activeBill =
+          db.payments.find((p) => p.id === selectedBillId) || null;
+        renderDetail(db, settings, activeBill);
+      }
+
+      function approveBill(billId) {
+        const db = getDB();
+        const bill = db.payments.find((p) => p.id === billId);
+        if (!bill) return;
+        bill.status = "lunas";
+        if (!bill.trxNo || bill.trxNo === "-") bill.trxNo = genTrxNo(db);
+        if (!bill.tglBayar) bill.tglBayar = todayISO();
+        if (!bill.metode) bill.metode = bill.bukti?.bank || "Transfer Bank";
+        bill.rejectReason = "";
+        bill.rejectedAt = "";
+        bill.rejectedFile = "";
+        saveDB(db);
+        refreshTopbarBadge();
+        showToast(`Pembayaran ${bill.id} disetujui (Lunas).`);
+        render();
+      }
+
+      function openRejectModal(bill, res) {
+        document.getElementById("rejectBillId").value = bill.id;
+        document.getElementById("rejectSub").textContent =
+          `${bill.id} • ${res?.nama || "-"} (${formatRupiah(bill.jumlah)})`;
+        document.getElementById("rejectReason").value = "";
+        document.getElementById("rejectModal").classList.add("open");
+      }
+
+      function openManualModal(preselectId = "") {
+        const db = getDB();
+        const unpaid = db.payments.filter(
+          (p) => p.bulan === selectedPeriod && p.status !== "lunas",
+        );
+        if (!unpaid.length) {
+          return showToast(
+            `Semua tagihan periode ${formatBulan(selectedPeriod)} sudah lunas.`,
+            "error",
+          );
+        }
+        const sel = document.getElementById("mBillId");
+        sel.innerHTML = unpaid
+          .map((p) => {
+            const res = db.residents.find((r) => r.id === p.residentId);
+            return `<option value="${escapeHtml(p.id)}" data-jumlah="${p.jumlah}" ${p.id === preselectId ? "selected" : ""}>${escapeHtml(res?.nama || "-")} (${escapeHtml(res?.roomId || "-")}) — ${formatRupiah(p.jumlah)}</option>`;
+          })
+          .join("");
+        const syncAmount = () => {
+          document.getElementById("mJumlah").value =
+            sel.selectedOptions[0]?.dataset.jumlah || 0;
+        };
+        syncAmount();
+        sel.onchange = syncAmount;
+        document.getElementById("mTgl").value = todayISO();
+        document.getElementById("manualModal").classList.add("open");
+      }
+
+      document
+        .getElementById("autoBillBtn")
+        .addEventListener("click", openAutoBillModal);
+
+      abPeriod.addEventListener("change", () => {
+        if (/^\d{4}-\d{2}$/.test(abPeriod.value)) {
+          abDueDate.value = defaultDueDate(
+            abPeriod.value,
+            getSettings(getDB()),
+          );
+        }
+        updateAutoBillPreview();
+      });
+
+      document
+        .getElementById("autoBillForm")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const db = getDB();
+          const settings = getSettings(db);
+          const targetPeriod = abPeriod.value;
+          if (!/^\d{4}-\d{2}$/.test(targetPeriod)) {
+            return showToast("Pilih periode tagihan yang valid.", "error");
+          }
+
+          const info = getBillCandidates(db, targetPeriod);
+          if (!info.toCreate.length) {
+            return showToast(
+              `Semua penghuni aktif sudah memiliki tagihan periode ${formatBulan(targetPeriod)}.`,
+              "error",
+            );
+          }
+
+          const dueDate =
+            abDueDate.value || defaultDueDate(targetPeriod, settings);
+
+          info.toCreate.forEach((item) => {
+            db.payments.push({
+              id: nextBillId(db),
+              trxNo: "-",
+              residentId: item.resident.id,
+              bulan: targetPeriod,
+              jumlah: item.jumlah,
+              jatuhTempo: dueDate,
+              tglBayar: "",
+              metode: "",
+              status: "belum_bayar",
+              rejectReason: "",
+            });
+          });
+
+          const setActive = document.getElementById("abSetActive").checked;
+          if (setActive) {
+            if (!db.meta) db.meta = {};
+            db.meta.activePeriod = targetPeriod;
+          }
+
+          if (saveDB(db) === false) return;
+          selectedPeriod = targetPeriod;
+          statusFilter = "semua";
+          selectedBillId = null;
+          refreshTopbarBadge();
+          document.getElementById("autoBillModal").classList.remove("open");
+          showToast(
+            `${info.toCreate.length} tagihan ${formatBulan(targetPeriod)} berhasil diterbitkan${setActive ? " (periode aktif diperbarui)" : ""}.`,
+          );
+          render();
+        });
+
+      document.getElementById("statusTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-status]");
+        if (!btn) return;
+        statusFilter = btn.dataset.status;
+        render();
+      });
+
+      periodFilter.addEventListener("change", () => {
+        selectedPeriod = periodFilter.value;
+        selectedBillId = null;
+        render();
+      });
+
+      searchInput.addEventListener("input", render);
+      document
+        .getElementById("manualBtn")
+        .addEventListener("click", () => openManualModal(selectedBillId || ""));
+
+      document.getElementById("billBody").addEventListener("click", (e) => {
+        if (e.target.closest("[data-stop]")) return;
+        const manualBtn = e.target.closest("[data-manual-id]");
+        if (manualBtn) {
+          selectedBillId = manualBtn.dataset.manualId;
+          openManualModal(selectedBillId);
+          return;
+        }
+        const selectBtn = e.target.closest("[data-select-id]");
+        if (selectBtn) {
+          selectedBillId = selectBtn.dataset.selectId;
+          render();
+          return;
+        }
+        const row = e.target.closest("[data-row-id]");
+        if (row) {
+          selectedBillId = row.dataset.rowId;
+          render();
+        }
+      });
+
+      document.querySelectorAll(".reason-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.getElementById("rejectReason").value = chip.dataset.reason;
+        });
+      });
+
+      document.getElementById("rejectForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        const bill = db.payments.find(
+          (p) => p.id === document.getElementById("rejectBillId").value,
+        );
+        if (!bill) return;
+        bill.rejectReason = document
+          .getElementById("rejectReason")
+          .value.trim();
+        bill.rejectedAt = todayISO();
+        bill.rejectedFile = bill.bukti?.nama || "";
+        bill.bukti = null;
+        bill.tglBayar = "";
+        bill.status = "belum_bayar";
+        saveDB(db);
+        refreshTopbarBadge();
+        document.getElementById("rejectModal").classList.remove("open");
+        showToast("Bukti ditolak & alasan telah dikirim ke portal penghuni.");
+        render();
+      });
+
+      document.getElementById("manualForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const db = getDB();
+        const bill = db.payments.find(
+          (p) => p.id === document.getElementById("mBillId").value,
+        );
+        if (!bill) return;
+        bill.status = "lunas";
+        bill.tglBayar = document.getElementById("mTgl").value || todayISO();
+        bill.metode = document.getElementById("mMetode").value;
+        bill.jumlah = Math.max(
+          0,
+          Number(document.getElementById("mJumlah").value) || bill.jumlah,
+        );
+        if (!bill.trxNo || bill.trxNo === "-") bill.trxNo = genTrxNo(db);
+        bill.rejectReason = "";
+        bill.rejectedAt = "";
+        bill.rejectedFile = "";
+        saveDB(db);
+        selectedBillId = bill.id;
+        refreshTopbarBadge();
+        document.getElementById("manualModal").classList.remove("open");
+        showToast(`Pembayaran ${bill.id} berhasil dicatat sebagai Lunas.`);
+        render();
+      });
+
+      document.querySelectorAll("[data-close]").forEach((el) => {
+        el.addEventListener("click", () =>
+          document.getElementById(el.dataset.close).classList.remove("open"),
+        );
+      });
+      ["autoBillModal", "rejectModal", "manualModal", "zoomModal"].forEach(
+        (id) => {
+          document.getElementById(id).addEventListener("click", (e) => {
+            if (e.target.id === id) e.currentTarget.classList.remove("open");
+          });
+        },
+      );
+
+      render();
+
+      if (payParam) {
+        const target = getDB().payments.find((p) => p.id === payParam);
+        if (target && target.status !== "lunas") {
+          openManualModal(target.id);
+        }
+      }
+    </script>
+  </body>
+</html>

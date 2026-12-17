@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laporan Pengelolaan — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .period-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 14px 18px;
+      }
+      .period-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .period-left label {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+      .report-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border-default);
+        background: var(--bg-canvas);
+      }
+      .summary-item {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .summary-item span {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .summary-item strong {
+        display: block;
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--text-primary);
+        margin-top: 3px;
+      }
+      .summary-item.accent strong {
+        color: var(--brand-primary);
+      }
+      .summary-item.warn strong {
+        color: #b45309;
+      }
+      .print-header {
+        display: none;
+        padding: 18px 20px 6px;
+        border-bottom: 2px solid var(--border-strong);
+      }
+      .print-header h2 {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--text-primary);
+      }
+      .print-header p {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+      .err-inline {
+        margin: 16px 20px;
+        padding: 12px 14px;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: #991b1b;
+        font-size: 13px;
+      }
+      @media (max-width: 1024px) {
+        .report-summary {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .report-summary {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        .print-header {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content">
+          <div class="filter-bar no-print">
+            <div class="tab-group" id="reportTabs">
+              <button type="button" class="tab-pill active" data-tab="keuangan">
+                Laporan Keuangan
+              </button>
+              <button type="button" class="tab-pill" data-tab="kamar">
+                Laporan Kamar
+              </button>
+              <button type="button" class="tab-pill" data-tab="penghuni">
+                Laporan Penghuni
+              </button>
+            </div>
+            <div class="toolbar">
+              <button type="button" class="btn btn-soft btn-sm" id="excelBtn">
+                Export Excel
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                id="printBtn"
+              >
+                Cetak / PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="card no-print">
+            <div class="period-bar">
+              <div class="period-left" id="periodWrap">
+                <label for="periodeInput">Periode Laporan</label>
+                <input
+                  class="input"
+                  type="month"
+                  id="periodeInput"
+                  value="2026-12"
+                  style="width: auto"
+                />
+              </div>
+              <span class="badge badge-green" id="modeBadge"
+                >Rekap Bulanan</span
+              >
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="print-header" id="printHeader"></div>
+            <div class="card-head">
+              <div>
+                <h2 id="previewTitle">Pratinjau Laporan Keuangan Sewa Kost</h2>
+                <p id="previewSub">
+                  Ringkasan data terbaru dari sistem pengelolaan.
+                </p>
+              </div>
+            </div>
+            <div id="errArea"></div>
+            <div class="report-summary" id="reportSummary"></div>
+            <div class="table-wrap">
+              <table>
+                <thead id="reportThead"></thead>
+                <tbody id="reportTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script>
+      (function () {
+        var errArea = document.getElementById("errArea");
+        function showErr(msg) {
+          if (!errArea) return;
+          var safe = String(msg)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+          errArea.innerHTML =
+            '<div class="err-inline"><strong>Error Laporan:</strong> ' +
+            safe +
+            "</div>";
+        }
+
+        try {
+          requireAuth("pengelola");
+          renderShell("laporan", "Laporan Pengelolaan");
+
+          var excelBtn = document.getElementById("excelBtn");
+          var printBtn = document.getElementById("printBtn");
+          excelBtn.innerHTML = KZ_ICONS.download + " Export Excel";
+          printBtn.innerHTML = KZ_ICONS.print + " Cetak / PDF";
+
+          var periodeInput = document.getElementById("periodeInput");
+          periodeInput.value = activePeriod();
+
+          var activeTab = "keuangan";
+
+          function payStatusText(p) {
+            if (p.status === "lunas") return "Lunas";
+            if (p.status === "verifikasi") return "Menunggu Verifikasi";
+            if (p.status === "terlambat") {
+              return p.terlambatHari
+                ? "Terlambat (" + p.terlambatHari + " hr)"
+                : "Terlambat";
+            }
+            return "Belum Bayar";
+          }
+
+          function roomStatusText(s) {
+            if (s === "terisi") return "Terisi";
+            if (s === "perbaikan") return "Perbaikan";
+            return "Kosong";
+          }
+
+          function buildReport() {
+            var db = getDB();
+            var settings = getSettings(db);
+            var periode = periodeInput.value || activePeriod(db);
+
+            if (activeTab === "keuangan") {
+              var list = db.payments
+                .filter(function (p) {
+                  return p.bulan === periode;
+                })
+                .sort(function (a, b) {
+                  return (
+                    (b.tglBayar || "").localeCompare(a.tglBayar || "") ||
+                    (a.id || "").localeCompare(b.id || "")
+                  );
+                });
+
+              var totalTagihan = list.reduce(function (s, p) {
+                return s + Number(p.jumlah || 0);
+              }, 0);
+              var totalLunas = list
+                .filter(function (p) {
+                  return p.status === "lunas";
+                })
+                .reduce(function (s, p) {
+                  return s + Number(p.jumlah || 0);
+                }, 0);
+              var totalBelum = totalTagihan - totalLunas;
+              var pct =
+                totalTagihan > 0
+                  ? Math.round((totalLunas / totalTagihan) * 100)
+                  : 0;
+
+              var rowsHtml = list.length
+                ? list
+                    .map(function (p) {
+                      var res = db.residents.find(function (r) {
+                        return r.id === p.residentId;
+                      });
+                      return (
+                        "<tr>" +
+                        "<td><strong>" +
+                        escapeHtml(p.id) +
+                        "</strong></td>" +
+                        "<td>" +
+                        escapeHtml(p.trxNo || "-") +
+                        "</td>" +
+                        "<td>" +
+                        escapeHtml(res ? res.nama : "-") +
+                        "</td>" +
+                        "<td>" +
+                        escapeHtml(res ? res.roomId : "-") +
+                        "</td>" +
+                        "<td>" +
+                        formatTanggal(p.jatuhTempo) +
+                        "</td>" +
+                        "<td>" +
+                        (p.tglBayar ? formatTanggal(p.tglBayar) : "-") +
+                        "</td>" +
+                        "<td>" +
+                        escapeHtml(p.metode || "-") +
+                        "</td>" +
+                        "<td><strong>" +
+                        formatRupiah(p.jumlah) +
+                        "</strong></td>" +
+                        "<td>" +
+                        statusBadgePay(p.status, p.terlambatHari) +
+                        "</td>" +
+                        "</tr>"
+                      );
+                    })
+                    .join("")
+                : '<tr><td colspan="9" class="empty-state">Tidak ada tagihan pada periode ini.</td></tr>';
+
+              var excelRows = list.map(function (p) {
+                var res = db.residents.find(function (r) {
+                  return r.id === p.residentId;
+                });
+                return [
+                  p.id,
+                  p.trxNo || "-",
+                  res ? res.nama : "-",
+                  res ? res.roomId : "-",
+                  formatTanggal(p.jatuhTempo),
+                  p.tglBayar ? formatTanggal(p.tglBayar) : "-",
+                  p.metode || "-",
+                  Number(p.jumlah || 0),
+                  payStatusText(p),
+                ];
+              });
+
+              return {
+                title: "Pratinjau Laporan Keuangan Sewa Kost",
+                subtitle: settings.nama + " • Periode " + formatBulan(periode),
+                badge: "Rekap Bulanan",
+                showPeriod: true,
+                summary: [
+                  {
+                    label: "Total Tagihan",
+                    value: formatRupiah(totalTagihan),
+                    cls: "",
+                  },
+                  {
+                    label: "Sudah Lunas",
+                    value: formatRupiah(totalLunas),
+                    cls: "accent",
+                  },
+                  {
+                    label: "Belum Terbayar",
+                    value: formatRupiah(totalBelum),
+                    cls: totalBelum > 0 ? "warn" : "",
+                  },
+                  { label: "Rasio Pelunasan", value: pct + "%", cls: "" },
+                ],
+                headers: [
+                  "ID Tagihan",
+                  "No. Transaksi",
+                  "Penghuni",
+                  "Kamar",
+                  "Jatuh Tempo",
+                  "Tgl Bayar",
+                  "Metode",
+                  "Nominal",
+                  "Status",
+                ],
+                rowsHtml: rowsHtml,
+                excelRows: excelRows,
+                filename: "laporan-keuangan-kost-zamrud-" + periode + ".xls",
+              };
+            }
+
+            if (activeTab === "kamar") {
+              var rooms = db.rooms.slice().sort(function (a, b) {
+                return a.nomor.localeCompare(b.nomor);
+              });
+              var kosong = rooms.filter(function (r) {
+                return r.status === "kosong";
+              }).length;
+              var terisi = rooms.filter(function (r) {
+                return r.status === "terisi";
+              }).length;
+              var perbaikan = rooms.filter(function (r) {
+                return r.status === "perbaikan";
+              }).length;
+
+              var roomRows = rooms
+                .map(function (r) {
+                  var res = db.residents.find(function (x) {
+                    return x.status === "aktif" && x.roomId === r.id;
+                  });
+                  return (
+                    "<tr>" +
+                    "<td><strong>" +
+                    escapeHtml(r.nomor) +
+                    "</strong></td>" +
+                    "<td>Lantai " +
+                    r.lantai +
+                    "</td>" +
+                    "<td>" +
+                    escapeHtml(r.tipe) +
+                    "</td>" +
+                    "<td><strong>" +
+                    formatRupiah(r.harga) +
+                    "</strong></td>" +
+                    "<td>" +
+                    escapeHtml(r.fasilitas) +
+                    "</td>" +
+                    "<td>" +
+                    escapeHtml(res ? res.nama : "-") +
+                    "</td>" +
+                    "<td>" +
+                    statusBadgeRoom(r.status) +
+                    "</td>" +
+                    "</tr>"
+                  );
+                })
+                .join("");
+
+              var roomExcel = rooms.map(function (r) {
+                var res = db.residents.find(function (x) {
+                  return x.status === "aktif" && x.roomId === r.id;
+                });
+                return [
+                  r.nomor,
+                  "Lantai " + r.lantai,
+                  r.tipe,
+                  Number(r.harga || 0),
+                  r.fasilitas,
+                  res ? res.nama : "-",
+                  roomStatusText(r.status),
+                ];
+              });
+
+              return {
+                title: "Pratinjau Laporan Data Kamar",
+                subtitle:
+                  settings.nama + " • Kondisi per " + formatTanggal(todayISO()),
+                badge: "Data Terkini",
+                showPeriod: false,
+                summary: [
+                  {
+                    label: "Total Kamar",
+                    value: rooms.length + " Kamar",
+                    cls: "",
+                  },
+                  {
+                    label: "Kamar Terisi",
+                    value: terisi + " Kamar",
+                    cls: "accent",
+                  },
+                  { label: "Kamar Kosong", value: kosong + " Kamar", cls: "" },
+                  {
+                    label: "Perbaikan",
+                    value: perbaikan + " Kamar",
+                    cls: perbaikan > 0 ? "warn" : "",
+                  },
+                ],
+                headers: [
+                  "Nomor",
+                  "Lantai",
+                  "Tipe",
+                  "Harga / Bulan",
+                  "Fasilitas",
+                  "Penghuni Aktif",
+                  "Status",
+                ],
+                rowsHtml: roomRows,
+                excelRows: roomExcel,
+                filename: "laporan-kamar-kost-zamrud-" + todayISO() + ".xls",
+              };
+            }
+
+            var residents = db.residents.slice().sort(function (a, b) {
+              return (
+                (a.status === "aktif" ? -1 : 1) -
+                  (b.status === "aktif" ? -1 : 1) ||
+                a.nama.localeCompare(b.nama)
+              );
+            });
+            var aktif = residents.filter(function (r) {
+              return r.status === "aktif";
+            }).length;
+            var checkout = residents.length - aktif;
+            var totalDeposit = residents
+              .filter(function (r) {
+                return r.status === "aktif";
+              })
+              .reduce(function (s, r) {
+                return s + Number(r.deposit || 0);
+              }, 0);
+
+            var resRows = residents
+              .map(function (r) {
+                return (
+                  "<tr>" +
+                  "<td><strong>" +
+                  escapeHtml(r.id) +
+                  "</strong></td>" +
+                  "<td>" +
+                  escapeHtml(r.nama) +
+                  "</td>" +
+                  "<td>" +
+                  escapeHtml(r.hp) +
+                  "</td>" +
+                  "<td>" +
+                  escapeHtml(r.roomId || "-") +
+                  "</td>" +
+                  "<td>" +
+                  formatTanggal(r.tglMasuk) +
+                  "</td>" +
+                  "<td>" +
+                  formatRupiah(r.deposit || 0) +
+                  "</td>" +
+                  "<td>" +
+                  statusBadgeRes(r.status) +
+                  "</td>" +
+                  "</tr>"
+                );
+              })
+              .join("");
+
+            var resExcel = residents.map(function (r) {
+              return [
+                r.id,
+                r.nama,
+                r.hp,
+                r.roomId || "-",
+                formatTanggal(r.tglMasuk),
+                Number(r.deposit || 0),
+                r.status === "aktif" ? "Aktif" : "Checkout",
+              ];
+            });
+
+            return {
+              title: "Pratinjau Laporan Data Penghuni",
+              subtitle:
+                settings.nama + " • Kondisi per " + formatTanggal(todayISO()),
+              badge: "Data Terkini",
+              showPeriod: false,
+              summary: [
+                {
+                  label: "Total Data",
+                  value: residents.length + " Orang",
+                  cls: "",
+                },
+                {
+                  label: "Penghuni Aktif",
+                  value: aktif + " Orang",
+                  cls: "accent",
+                },
+                {
+                  label: "Sudah Checkout",
+                  value: checkout + " Orang",
+                  cls: "",
+                },
+                {
+                  label: "Total Deposit Aktif",
+                  value: formatRupiah(totalDeposit),
+                  cls: "",
+                },
+              ],
+              headers: [
+                "ID",
+                "Nama Penghuni",
+                "No. WhatsApp",
+                "Kamar",
+                "Tgl Masuk",
+                "Deposit",
+                "Status",
+              ],
+              rowsHtml: resRows,
+              excelRows: resExcel,
+              filename: "laporan-penghuni-kost-zamrud-" + todayISO() + ".xls",
+            };
+          }
+
+          function render() {
+            var settings = getSettings();
+            var report = buildReport();
+
+            document.getElementById("previewTitle").textContent = report.title;
+            document.getElementById("previewSub").textContent = report.subtitle;
+            document.getElementById("modeBadge").textContent = report.badge;
+            document.getElementById("periodWrap").style.display =
+              report.showPeriod ? "flex" : "none";
+
+            document.getElementById("printHeader").innerHTML =
+              "<h2>" +
+              escapeHtml(settings.nama) +
+              " — " +
+              escapeHtml(report.title.replace("Pratinjau ", "")) +
+              "</h2>" +
+              "<p>" +
+              escapeHtml(settings.alamat) +
+              " • WA: " +
+              escapeHtml(settings.waPengelola) +
+              " • Dicetak: " +
+              formatTanggal(todayISO()) +
+              "</p>";
+
+            document.getElementById("reportSummary").innerHTML = report.summary
+              .map(function (s) {
+                return (
+                  '<div class="summary-item ' +
+                  s.cls +
+                  '"><span>' +
+                  escapeHtml(s.label) +
+                  "</span><strong>" +
+                  escapeHtml(s.value) +
+                  "</strong></div>"
+                );
+              })
+              .join("");
+
+            document.getElementById("reportThead").innerHTML =
+              "<tr>" +
+              report.headers
+                .map(function (h) {
+                  return "<th>" + escapeHtml(h) + "</th>";
+                })
+                .join("") +
+              "</tr>";
+            document.getElementById("reportTbody").innerHTML = report.rowsHtml;
+          }
+
+          document
+            .querySelectorAll("#reportTabs .tab-pill")
+            .forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                document
+                  .querySelectorAll("#reportTabs .tab-pill")
+                  .forEach(function (b) {
+                    b.classList.remove("active");
+                  });
+                btn.classList.add("active");
+                activeTab = btn.getAttribute("data-tab");
+                render();
+              });
+            });
+
+          excelBtn.addEventListener("click", function () {
+            var report = buildReport();
+            var thead = report.headers
+              .map(function (h) {
+                return (
+                  '<th style="background:#ECFDF5;font-weight:bold;">' +
+                  escapeHtml(h) +
+                  "</th>"
+                );
+              })
+              .join("");
+            var tbody = report.excelRows
+              .map(function (cols) {
+                return (
+                  "<tr>" +
+                  cols
+                    .map(function (v) {
+                      return "<td>" + escapeHtml(v) + "</td>";
+                    })
+                    .join("") +
+                  "</tr>"
+                );
+              })
+              .join("");
+            var parts = [
+              '<html><head><meta charset="UTF-8"><' + "/head><body>",
+              "<h3>" +
+                escapeHtml(report.title.replace("Pratinjau ", "")) +
+                "</h3>",
+              "<p>" + escapeHtml(report.subtitle) + "</p>",
+              '<table border="1" cellspacing="0" cellpadding="6">',
+              "<thead><tr>" + thead + "</tr></thead>",
+              "<tbody>" + tbody + "</tbody>",
+              "</table><" + "/body><" + "/html>",
+            ];
+            var blob = new Blob([parts.join("")], {
+              type: "application/vnd.ms-excel;charset=utf-8;",
+            });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = report.filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Laporan Excel berhasil diunduh.");
+          });
+
+          printBtn.addEventListener("click", function () {
+            window.print();
+          });
+          periodeInput.addEventListener("input", render);
+          render();
+        } catch (err) {
+          showErr(err && err.message ? err.message : String(err));
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kwitansi Lunas — Kost Zamrud</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/extras.css" />
+    <style>
+      .kw-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .kw-total-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--brand-primary-light);
+        border: 1px solid var(--brand-primary-border);
+        color: var(--brand-dark);
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .kw-filter-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      .kw-filter-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        flex: 1;
+        min-width: 260px;
+      }
+      .kw-table th,
+      .kw-table td {
+        white-space: nowrap;
+      }
+      .kw-action-bar {
+        max-width: 760px;
+        margin: 0 auto 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .kw-empty-card {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+      <aside class="sidebar" id="sidebar"></aside>
+      <div class="main-area">
+        <header class="topbar" id="topbar"></header>
+        <main class="page-content" id="pageContent"></main>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/portal.js"></script>
+    <script>
+      (function () {
+        const session = getSession();
+        if (!session) {
+          location.href = "login.html";
+          return;
+        }
+
+        const isResident = session.role === "penghuni";
+        if (isResident) {
+          const portalCss = document.createElement("link");
+          portalCss.rel = "stylesheet";
+          portalCss.href = "css/portal.css";
+          document.head.appendChild(portalCss);
+        }
+
+        requireAuth(isResident ? "penghuni" : "pengelola");
+
+        const params = new URLSearchParams(location.search);
+        const targetId = (params.get("id") || "").trim();
+        const pageTitle = targetId
+          ? "Detail Kwitansi Pembayaran"
+          : "Kwitansi Pembayaran Lunas";
+
+        if (isResident && typeof renderResidentShell === "function") {
+          renderResidentShell("pembayaran", pageTitle);
+        } else {
+          renderShell("kwitansi", pageTitle);
+        }
+
+        const printIcon =
+          typeof KZ_ICONS !== "undefined" && KZ_ICONS.print
+            ? KZ_ICONS.print
+            : "";
+        const pageContent = document.getElementById("pageContent");
+
+        const db = getDB();
+        const settings = getSettings(db);
+        const residentCtx =
+          isResident && typeof getResidentContext === "function"
+            ? getResidentContext()
+            : null;
+        const activeResidentId =
+          residentCtx?.resident?.id || session.residentId || "";
+
+        function terbilangWords(num) {
+          const satuan = [
+            "",
+            "satu",
+            "dua",
+            "tiga",
+            "empat",
+            "lima",
+            "enam",
+            "tujuh",
+            "delapan",
+            "sembilan",
+            "sepuluh",
+            "sebelas",
+          ];
+          const n = Math.floor(Math.abs(Number(num) || 0));
+          if (n < 12) return satuan[n];
+          if (n < 20) return `${terbilangWords(n - 10)} belas`;
+          if (n < 100)
+            return `${terbilangWords(Math.floor(n / 10))} puluh${n % 10 ? " " + terbilangWords(n % 10) : ""}`;
+          if (n < 200)
+            return `seratus${n % 100 ? " " + terbilangWords(n % 100) : ""}`;
+          if (n < 1000)
+            return `${terbilangWords(Math.floor(n / 100))} ratus${n % 100 ? " " + terbilangWords(n % 100) : ""}`;
+          if (n < 2000)
+            return `seribu${n % 1000 ? " " + terbilangWords(n % 1000) : ""}`;
+          if (n < 1000000)
+            return `${terbilangWords(Math.floor(n / 1000))} ribu${n % 1000 ? " " + terbilangWords(n % 1000) : ""}`;
+          if (n < 1000000000)
+            return `${terbilangWords(Math.floor(n / 1000000))} juta${n % 1000000 ? " " + terbilangWords(n % 1000000) : ""}`;
+          if (n < 1000000000000)
+            return `${terbilangWords(Math.floor(n / 1000000000))} miliar${n % 1000000000 ? " " + terbilangWords(n % 1000000000) : ""}`;
+          return String(n);
+        }
+
+        function terbilangRupiah(amount) {
+          const n = Math.floor(Math.abs(Number(amount) || 0));
+          if (n === 0) return "Nol rupiah";
+          const raw = terbilangWords(n).replace(/\s+/g, " ").trim();
+          return `${raw.charAt(0).toUpperCase()}${raw.slice(1)} rupiah`;
+        }
+
+        function trxNum(bill) {
+          const src =
+            bill.trxNo && bill.trxNo !== "-" ? bill.trxNo : bill.id || "";
+          const match = String(src).match(/(\d+)\s*$/);
+          return match ? Number(match[1]) : 0;
+        }
+
+        function sortPaid(list) {
+          return [...list].sort(
+            (a, b) =>
+              (b.bulan || "").localeCompare(a.bulan || "") ||
+              (b.tglBayar || "").localeCompare(a.tglBayar || "") ||
+              trxNum(b) - trxNum(a) ||
+              (b.trxNo || b.id || "").localeCompare(a.trxNo || a.id || ""),
+          );
+        }
+
+        function renderReceiptDetail(idParam) {
+          const bill = db.payments.find(
+            (p) =>
+              p.id === idParam ||
+              p.id === "#" + idParam ||
+              (p.trxNo && p.trxNo === idParam),
+          );
+          const backHref = isResident
+            ? "penghuni-tagihan.html"
+            : "kwitansi.html";
+          const backLabel = isResident
+            ? "Kembali ke Tagihan"
+            : "Kembali ke Daftar";
+
+          if (!bill || bill.status !== "lunas") {
+            pageContent.innerHTML = `
+            <div class="card kw-empty-card">
+              <div class="card-body">
+                <div class="empty-state">
+                  Kwitansi tidak ditemukan atau pembayaran belum berstatus <strong>Lunas</strong>.
+                </div>
+                <div style="text-align:center;margin-top:8px;">
+                  <a class="btn btn-outline btn-sm" href="${backHref}">${backLabel}</a>
+                </div>
+              </div>
+            </div>
+          `;
+            return;
+          }
+
+          if (isResident && bill.residentId !== activeResidentId) {
+            pageContent.innerHTML = `
+            <div class="card kw-empty-card">
+              <div class="card-body">
+                <div class="empty-state">Anda tidak memiliki akses ke kwitansi penghuni lain.</div>
+                <div style="text-align:center;margin-top:8px;">
+                  <a class="btn btn-outline btn-sm" href="${backHref}">${backLabel}</a>
+                </div>
+              </div>
+            </div>
+          `;
+            return;
+          }
+
+          const res = db.residents.find((r) => r.id === bill.residentId);
+          const room = res ? db.rooms.find((r) => r.id === res.roomId) : null;
+          const roomLabel = room
+            ? `Kamar ${room.nomor} (${room.tipe})`
+            : `Kamar ${res?.roomId || "-"}`;
+          const trxDisplay =
+            bill.trxNo && bill.trxNo !== "-" ? bill.trxNo : bill.id;
+          const initials =
+            typeof getInitials === "function"
+              ? getInitials(settings.nama)
+              : "KZ";
+
+          document.title = `KWT-${trxDisplay} — ${settings.nama}`;
+
+          pageContent.innerHTML = `
+          <div class="kw-action-bar no-print">
+            <a class="btn btn-outline btn-sm" href="${backHref}">&larr; ${backLabel}</a>
+            <button type="button" class="btn btn-primary btn-sm" id="printReceiptBtn">${printIcon} Cetak / Simpan PDF</button>
+          </div>
+
+          <article class="receipt-paper">
+            <div class="receipt-head">
+              <div class="receipt-brand">
+                <div class="sidebar-logo">${escapeHtml(initials)}</div>
+                <div>
+                  <h2>${escapeHtml(settings.nama)}</h2>
+                  <p>${escapeHtml(settings.alamat)}<br>WhatsApp Pengelola: ${escapeHtml(settings.waPengelola)}</p>
+                </div>
+              </div>
+              <div class="receipt-title-box">
+                <h3>KWITANSI PEMBAYARAN</h3>
+                <span>KWT-${escapeHtml(trxDisplay)}</span>
+                <span class="receipt-stamp">LUNAS TERVERIFIKASI</span>
+              </div>
+            </div>
+
+            <div class="receipt-grid">
+              <div class="receipt-field">
+                <span>Telah Diterima Dari</span>
+                <strong>${escapeHtml(res?.nama || "-")}</strong>
+              </div>
+              <div class="receipt-field">
+                <span>No. Tagihan / Transaksi</span>
+                <strong>${escapeHtml(bill.id)} &bull; ${escapeHtml(trxDisplay)}</strong>
+              </div>
+              <div class="receipt-field">
+                <span>Kamar &amp; Tipe</span>
+                <strong>${escapeHtml(roomLabel)}</strong>
+              </div>
+              <div class="receipt-field">
+                <span>Tanggal Pembayaran</span>
+                <strong>${bill.tglBayar ? formatTanggal(bill.tglBayar) : "-"}</strong>
+              </div>
+              <div class="receipt-field">
+                <span>Untuk Pembayaran</span>
+                <strong>Sewa Kost Periode ${formatBulan(bill.bulan)}</strong>
+              </div>
+              <div class="receipt-field">
+                <span>Metode Pembayaran</span>
+                <strong>${escapeHtml(bill.metode || "-")}</strong>
+              </div>
+            </div>
+
+            <div class="receipt-amount-box">
+              <div>
+                <small>Total Dibayar</small>
+                <div class="amount">${formatRupiah(bill.jumlah)}</div>
+              </div>
+              <div class="receipt-terbilang">Terbilang: "${escapeHtml(terbilangRupiah(bill.jumlah))}"</div>
+            </div>
+
+            <div class="receipt-sign-grid">
+              <p class="receipt-note">
+                Kwitansi ini diterbitkan secara otomatis oleh sistem manajemen ${escapeHtml(settings.nama)} sebagai bukti sah pelunasan sewa kamar. Simpan dokumen PDF ini untuk arsip pribadi Anda.
+              </p>
+              <div class="receipt-sign">
+                <div>${formatTanggal(todayISO())}</div>
+                <div class="receipt-sign-space">TERVERIFIKASI</div>
+                <strong>${escapeHtml(settings.namaPengelola)}</strong>
+                <span>Pengelola ${escapeHtml(settings.nama)}</span>
+              </div>
+            </div>
+          </article>
+        `;
+
+          document
+            .getElementById("printReceiptBtn")
+            .addEventListener("click", () => window.print());
+        }
+
+        function renderReceiptList() {
+          const allPaid = sortPaid(
+            db.payments.filter(
+              (p) =>
+                p.status === "lunas" &&
+                (!isResident || p.residentId === activeResidentId),
+            ),
+          );
+          const periods = [
+            ...new Set(allPaid.map((p) => p.bulan).filter(Boolean)),
+          ].sort((a, b) => b.localeCompare(a));
+
+          pageContent.innerHTML = `
+          <div class="kw-filter-bar no-print">
+            <div class="kw-filter-left">
+              <input class="input" type="search" id="searchInput" placeholder="Cari no. transaksi, nama, kamar, metode..." style="max-width:320px;">
+              <select class="select" id="periodFilter" style="width:auto;">
+                <option value="semua">Semua Periode</option>
+                ${periods.map((ym) => `<option value="${escapeHtml(ym)}">${formatBulan(ym)}</option>`).join("")}
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" id="resetFilterBtn" style="display:none;">Reset</button>
+            </div>
+            <div class="kw-total-pill" id="kwTotalPill">Total: Rp 0</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head kw-head">
+              <div>
+                <h2 id="listTitle">Daftar Transaksi Lunas (${allPaid.length})</h2>
+                <p>Pilih transaksi untuk membuka atau mencetak kwitansi resmi PDF.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="kw-table">
+                <thead>
+                  <tr>
+                    <th>No. Transaksi</th>
+                    <th>Penghuni</th>
+                    <th>Kamar</th>
+                    <th>Periode</th>
+                    <th>Tgl Bayar</th>
+                    <th>Nominal</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="kwTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+          const searchEl = document.getElementById("searchInput");
+          const periodEl = document.getElementById("periodFilter");
+          const resetBtn = document.getElementById("resetFilterBtn");
+          const titleEl = document.getElementById("listTitle");
+          const totalEl = document.getElementById("kwTotalPill");
+          const tbody = document.getElementById("kwTbody");
+
+          function updateRows() {
+            const q = searchEl.value.trim().toLowerCase();
+            const period = periodEl.value;
+            const isFiltered = Boolean(q) || period !== "semua";
+            resetBtn.style.display = isFiltered ? "inline-flex" : "none";
+
+            const filtered = allPaid.filter((p) => {
+              if (period !== "semua" && p.bulan !== period) return false;
+              if (!q) return true;
+              const res = db.residents.find((r) => r.id === p.residentId);
+              const hay =
+                `${p.trxNo || ""} ${p.id || ""} ${res?.nama || ""} ${res?.roomId || ""} ${p.metode || ""} ${formatBulan(p.bulan)}`.toLowerCase();
+              return hay.includes(q);
+            });
+
+            const totalNominal = filtered.reduce(
+              (sum, p) => sum + Number(p.jumlah || 0),
+              0,
+            );
+            titleEl.textContent = isFiltered
+              ? `Daftar Transaksi Lunas (${filtered.length} dari ${allPaid.length})`
+              : `Daftar Transaksi Lunas (${allPaid.length})`;
+            totalEl.textContent = `Total: ${formatRupiah(totalNominal)}`;
+
+            if (!filtered.length) {
+              tbody.innerHTML =
+                '<tr><td colspan="7" class="empty-state">Tidak ada kwitansi yang cocok dengan pencarian atau filter.</td></tr>';
+              return;
+            }
+
+            tbody.innerHTML = filtered
+              .map((p) => {
+                const res = db.residents.find((r) => r.id === p.residentId);
+                const trxLabel = p.trxNo && p.trxNo !== "-" ? p.trxNo : p.id;
+                return `
+              <tr>
+                <td><strong>${escapeHtml(trxLabel)}</strong></td>
+                <td>${escapeHtml(res?.nama || "-")}</td>
+                <td>${escapeHtml(res?.roomId || "-")}</td>
+                <td>${formatBulan(p.bulan)}</td>
+                <td>${p.tglBayar ? formatTanggal(p.tglBayar) : "-"}</td>
+                <td><strong>${formatRupiah(p.jumlah)}</strong></td>
+                <td>
+                  <a class="btn btn-soft btn-sm" href="kwitansi.html?id=${encodeURIComponent(p.id)}">${printIcon} Kwitansi</a>
+                </td>
+              </tr>
+            `;
+              })
+              .join("");
+          }
+
+          searchEl.addEventListener("input", updateRows);
+          periodEl.addEventListener("change", updateRows);
+          resetBtn.addEventListener("click", () => {
+            searchEl.value = "";
+            periodEl.value = "semua";
+            updateRows();
+          });
+
+          updateRows();
+        }
+
+        if (targetId) renderReceiptDetail(targetId);
+        else renderReceiptList();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kost Zamrud</title>
+  </head>
+  <body>
+    <script src="js/auth.js"></script>
+    <script>
+      const session = getSession();
+      if (session?.role === "pengelola")
+        window.location.replace("dashboard.html");
+      else if (session?.role === "penghuni")
+        window.location.replace("penghuni-dashboard.html");
+      else window.location.replace("login.html");
+    </script>
+  </body>
+</html>
