@@ -6,22 +6,6 @@
     <title>Masuk ke Kost Zamrud</title>
     <link rel="stylesheet" href="css/style.css" />
     <style>
-      .demo-box {
-        display: grid;
-        gap: 3px;
-        line-height: 1.5;
-      }
-      .demo-box .demo-title {
-        font-weight: 700;
-        margin-bottom: 2px;
-      }
-      .demo-box .demo-line {
-        font-size: 12.5px;
-        word-break: break-word;
-      }
-      .demo-box code {
-        font-size: 12px;
-      }
       .login-meta {
         gap: 10px;
       }
@@ -73,7 +57,7 @@
                 class="input"
                 id="identity"
                 type="text"
-                placeholder="ratna.pengelola@kostzamrud.id"
+                placeholder="Masukkan username atau email"
                 required
                 autocomplete="username"
               />
@@ -114,13 +98,6 @@
             >
           </div>
 
-          <div class="demo-box" id="demoBox">
-            <div class="demo-title">Akun Demo Pengelola</div>
-            <div class="demo-line">
-              Email: <code>ratna.pengelola@kostzamrud.id</code>
-            </div>
-            <div class="demo-line">Sandi: <code>password123</code></div>
-          </div>
         </div>
       </section>
     </div>
@@ -144,15 +121,6 @@
         >
           Untuk mengatur ulang kata sandi akun penghuni, silakan hubungi
           pengelola kost.
-          <div
-            style="
-              margin-top: 10px;
-              font-size: 12.5px;
-              color: var(--text-muted);
-            "
-          >
-            Catatan pengujian lokal: gunakan sandi <code>password123</code>.
-          </div>
         </div>
         <div class="modal-foot">
           <button type="button" class="btn btn-primary" data-close="infoModal">
@@ -175,7 +143,6 @@
       const identityEl = document.getElementById("identity");
       const pwEl = document.getElementById("password");
       const errBox = document.getElementById("errBox");
-      const demoBox = document.getElementById("demoBox");
       const submitBtn = document.getElementById("submitBtn");
 
       document.querySelectorAll(".role-tab").forEach((btn) => {
@@ -188,19 +155,9 @@
           errBox.style.display = "none";
 
           if (selectedRole === "pengelola") {
-            identityEl.placeholder = "ratna.pengelola@kostzamrud.id";
             submitBtn.textContent = "Masuk ke Dashboard";
-            demoBox.innerHTML =
-              '<div class="demo-title">Akun Demo Pengelola</div>' +
-              '<div class="demo-line">Email: <code>ratna.pengelola@kostzamrud.id</code></div>' +
-              '<div class="demo-line">Sandi: <code>password123</code></div>';
           } else {
-            identityEl.placeholder = "budi@kostzamrud.id";
             submitBtn.textContent = "Masuk ke Portal Penghuni";
-            demoBox.innerHTML =
-              '<div class="demo-title">Akun Demo Penghuni</div>' +
-              '<div class="demo-line">Email: <code>budi@kostzamrud.id</code></div>' +
-              '<div class="demo-line">Sandi: <code>password123</code></div>';
           }
         });
       });
